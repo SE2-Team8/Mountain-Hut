@@ -56,8 +56,8 @@ describe("POST /api/auth/register - success", () => {
 
 	it("a client cannot choose its own role (no privilege escalation)", async () => {
 		const res = await register({ ...NEW_USER, emergencyContact: undefined, role: "WARDEN" });
-		expect(res.status).toBe(201);
-		expect((await queryGet("SELECT role FROM users WHERE email = ?", [NEW_USER.email])).role).toBe("HIKER");
+		expect(res.status).toBe(422);
+		expect((await queryGet("SELECT COUNT(*) as count FROM users WHERE email = ?", [NEW_USER.email])).count).toBe(0);
 	});
 
 	it("the new user is logged in right after the registration", async () => {

@@ -63,4 +63,17 @@ GET http://localhost:3001/api/timeslots/availability?start=2027-03-10T12:30:00.0
 GET http://localhost:3001/api/reservations/
 
 ###
-GET http://localhost:3001/api/users/search?   rossi                     
+GET http://localhost:3001/api/users/search?   rossi  
+
+###
+POST http://localhost:3001/api/timeslots
+content-Type: application/json
+
+{
+    "startDateTime" : "2027-05-10T20:30:00.000Z",
+    "endDateTime" : "2027-05-10T21:30:00.000Z",
+    "tables":[{
+        "tableNumber":1,
+        "totalSeats":1
+    }]
+}
