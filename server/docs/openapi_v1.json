@@ -159,7 +159,7 @@
 			"post": {
 				"tags": ["Auth"],
 				"summary": "Set the first password for a staff-created hiker",
-				"description": "Consumes an emailed setup token and enables the hiker to log in. Setup links expire after 24 hours.",
+				"description": "The frontend reads the token from the setup link fragment and submits it with the new password. A token expires after 24 hours and can be used once. No session is required.",
 				"requestBody": {
 					"required": true,
 					"content": { "application/json": { "schema": { "$ref": "#/components/schemas/SetupPasswordRequest" } } }
@@ -170,7 +170,7 @@
 						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/Success" } } }
 					},
 					"400": { "description": "Setup token is invalid, expired, or already used" },
-					"422": { "description": "Invalid token format or password" }
+					"422": { "description": "Missing, unexpected, or invalid fields" }
 				}
 			}
 		},
@@ -275,7 +275,18 @@
 								{
 									"type": "object",
 									"properties": {
-										"data": { "$ref": "#/components/schemas/User" }
+										"data": {
+											"allOf": [
+												{ "$ref": "#/components/schemas/User" },
+												{
+													"type": "object",
+													"required": ["passwordSetupEmailSent"],
+													"properties": {
+														"passwordSetupEmailSent": { "type": "boolean", "description": "True when the setup email was submitted successfully. This does not confirm inbox delivery." }
+													}
+												}
+											]
+										}
 									}
 								}
 							]
@@ -617,10 +628,11 @@
 			},
 			"SetupPasswordRequest": {
 				"type": "object",
+				"additionalProperties": false,
 				"required": ["token", "password"],
 				"properties": {
 					"token": { "type": "string", "pattern": "^[0-9a-f]{64}$", "writeOnly": true },
-					"password": { "type": "string", "minLength": 12, "maxLength": 128, "writeOnly": true }
+					"password": { "type": "string", "minLength": 8, "maxLength": 32, "pattern": "\\S", "writeOnly": true }
 				}
 			},
 			"SetNewPasswordRequest": {
