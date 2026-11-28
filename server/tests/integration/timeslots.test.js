@@ -173,7 +173,7 @@ describe("POST /api/timeslots - invalid data", ()=>{
 			await noTimeSlotAdded();	
 	})
 
-/*	it("400 if both options are chosen", async()=>{
+	it("400 if both options are chosen", async()=>{
 	const agent = await loginAsRole("employee");
 			const res = await agent.post('/api/timeslots').send({
 				startDateTime : UTCToISOString(2027, 10, 10, 12, 30),
@@ -182,11 +182,11 @@ describe("POST /api/timeslots - invalid data", ()=>{
 				copyFromTimeSlotId : 1
 				}	
 			)
- 			expect(res.status).toBe(400);
+ 			expect(res.status).toBe(422);
 			expectEnvelope(res, false)
 			await noTimeSlotAdded();	
 	})
-*/
+
 	describe("invalid dates", ()=>{ 
 		
 		it.each([
