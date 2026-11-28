@@ -101,9 +101,9 @@ describe("userController.get", () => {
 // TODO: userController.post tests
 describe("userController.post", () => {
 	it.each([
-		true,
-		false
-	])("answers success and answers 201, even if mail is not sent", async (mailSuccess) => {
+		[true, "Hiker created and password setup email sent"],
+		[false, "Hiker created. Password setup email delivery failed."],
+	])("returns the hiker and a 201 when email delivery succeeds: %s", async (mailSuccess, message) => {
 		const res = {};
 		const testUser = HIKER_USER_1;
 		getUserFromEmail.mockResolvedValue(null);
@@ -127,9 +127,7 @@ describe("userController.post", () => {
 			testUser.emergencyContact?.trim());
 		expect(getUserById).toHaveBeenCalledWith(testUser.userId);
 		expect(sendPasswordSetupEmail).toHaveBeenCalledWith(testUser);
-		expect(responseSuccess).toHaveBeenCalledWith(res, 
-			{...HIKER_USER_1}, 
-			expect.anything(), 201);
+		expect(responseSuccess).toHaveBeenCalledWith(res, testUser, message, 201);
 		expect(responseError).not.toHaveBeenCalled();
 	});
 

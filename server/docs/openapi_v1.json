@@ -267,7 +267,7 @@
 				},
 				"responses": {
 					"201": {
-						"description": "User created",
+						"description": "Hiker created. The message reports whether the setup email was sent.",
 						"content": { "application/json": { "schema":
 						{ 
 							"allOf": [
@@ -275,18 +275,7 @@
 								{
 									"type": "object",
 									"properties": {
-										"data": {
-											"allOf": [
-												{ "$ref": "#/components/schemas/User" },
-												{
-													"type": "object",
-													"required": ["passwordSetupEmailSent"],
-													"properties": {
-														"passwordSetupEmailSent": { "type": "boolean", "description": "True when the setup email was submitted successfully. This does not confirm inbox delivery." }
-													}
-												}
-											]
-										}
+										"data": { "$ref": "#/components/schemas/User" }
 									}
 								}
 							]

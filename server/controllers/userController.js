@@ -30,14 +30,14 @@ const userController = {
 
         if (newUser == null) return responseError(res, null, "Error during creation of new user", 500);
 
-        const passwordSetupEmailSent = await sendPasswordSetupEmail(newUser).catch(() => {
+        const emailSent = await sendPasswordSetupEmail(newUser).catch(() => {
             console.error(`Could not send a password setup email for user ${newUserId}.`);
             return false;
         });
-        const message = passwordSetupEmailSent
+        const message = emailSent
             ? "Hiker created and password setup email sent"
             : "Hiker created. Password setup email delivery failed.";
-        return responseSuccess(res, { ...newUser, passwordSetupEmailSent }, message, 201);
+        return responseSuccess(res, newUser, message, 201);
     }
 
 };
