@@ -1,9 +1,13 @@
-import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from "vitest";
 import request from "supertest";
 import app from "../../index.js";
 import db from "../../config/db.js";
 import { initSchema, resetDb, loginAsRole, getUserId, expectEnvelope, USERS_BY_ROLE, HIKER_USER_2, HIKER_USER_1, EMPLOYEE_USER } from "../helpers/helpers.js";
 import { UserRole } from "../../repositories/userRepository.js";
+
+vi.mock("nodemailer", () => ({
+	default: { createTransport: () => ({ sendMail: vi.fn().mockResolvedValue({ messageId: "test-id" }) }) },
+}));
 
 beforeAll(initSchema);
 beforeEach(resetDb);
@@ -94,7 +98,8 @@ describe("POST /api/users", () => {
 			phoneNumber: HIKER_USER_1.phoneNumber,
 			notes: HIKER_USER_1.notes,
 			emergencyContact: HIKER_USER_1.emergencyContact,
-			mustChangePassword: true
+			mustChangePassword: true,
+			passwordSetupEmailSent: true
 		})
 	});
 
@@ -117,6 +122,7 @@ describe("POST /api/users", () => {
 			notes: null,
 			emergencyContact: null,
 			mustChangePassword: true,
+			passwordSetupEmailSent: true,
 		})
 	});
 });
