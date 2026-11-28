@@ -99,7 +99,6 @@ describe("POST /api/users", () => {
 			notes: HIKER_USER_1.notes,
 			emergencyContact: HIKER_USER_1.emergencyContact,
 			mustChangePassword: true,
-			passwordSetupEmailSent: true
 		})
 	});
 
@@ -122,7 +121,6 @@ describe("POST /api/users", () => {
 			notes: null,
 			emergencyContact: null,
 			mustChangePassword: true,
-			passwordSetupEmailSent: true,
 		})
 	});
 });
