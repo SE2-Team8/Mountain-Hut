@@ -98,7 +98,6 @@ describe("userController.get", () => {
 	});
 });
 
-// TODO: userController.post tests
 describe("userController.post", () => {
 	it.each([
 		[true, "Hiker created and password setup email sent"],
