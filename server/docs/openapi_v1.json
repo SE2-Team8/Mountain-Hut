@@ -19,6 +19,7 @@
 			"get": {
 				"tags": ["Users"],
 				"summary": "Get a user by ID",
+				"security": [{ "cookieAuth": [] }],
 				"description": "Requires an authenticated user with role EMPLOYEE or WARDEN.",
 				"parameters": [
 					{ "name": "userId", "in": "path", "required": true, "schema": { "type": "integer" } }
@@ -42,7 +43,8 @@
 					},
 					"401": { "$ref": "#/components/responses/Unauthorized" },
 					"403": { "$ref": "#/components/responses/Forbidden" },
-					"404": { "$ref": "#/components/responses/NotFound" }
+					"404": { "$ref": "#/components/responses/NotFound" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		},
@@ -72,7 +74,9 @@
 						} 
 						} }
 					},
-					"401": { "$ref": "#/components/responses/Unauthorized" }
+					"400": { "$ref": "#/components/responses/BadRequest" },
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		},
@@ -98,7 +102,8 @@
 						} 
 						} }
 					},
-					"401": { "$ref": "#/components/responses/Unauthorized" }
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		},
@@ -121,7 +126,8 @@
 							]
 						} 
 						} }
-					}
+					},
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		},
@@ -151,7 +157,9 @@
 						} }
 					},
 					"400": { "$ref": "#/components/responses/BadRequest" },
-					"409": { "description": "Email already registered" }
+					"409": { "$ref": "#/components/responses/Conflict" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		},
@@ -169,8 +177,9 @@
 						"description": "Initial password set",
 						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/Success" } } }
 					},
-					"400": { "description": "Setup token is invalid, expired, or already used" },
-					"422": { "description": "Missing, unexpected, or invalid fields" }
+					"400": { "$ref": "#/components/responses/BadRequest" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		},
@@ -192,7 +201,9 @@
 						}
 					} },
 					"400": { "$ref": "#/components/responses/BadRequest" },
-					"409": { "description": "Token expired" }
+					"409": { "$ref": "#/components/responses/Conflict" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		},
@@ -213,7 +224,9 @@
 							{ "$ref": "#/components/schemas/Success" }
 						}
 					} },
-					"400": { "$ref": "#/components/responses/BadRequest" }
+					"400": { "$ref": "#/components/responses/BadRequest" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		},
@@ -247,12 +260,14 @@
 					"401": { "$ref": "#/components/responses/Unauthorized" },
 					"403": {
 						"description": "The current password is wrong",
-						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" }}}
+						"content": {
+							"application/json": {
+							"schema": { "$ref": "#/components/schemas/Error" }
+							}
+						}
 					},
-					"422": {
-						"description": "Validation error: a field is missing or not a string or the new password it is equal to the current one",
-						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" }}}
-					}
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		},
@@ -285,7 +300,9 @@
 					"400": { "$ref": "#/components/responses/BadRequest" },
 					"401": { "$ref": "#/components/responses/Unauthorized" },
 					"403": { "$ref": "#/components/responses/Forbidden" },
-					"409": { "description": "Email already registered" }
+					"409": { "$ref": "#/components/responses/Conflict" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		},
@@ -317,7 +334,8 @@
 					},
 					"401": { "$ref": "#/components/responses/Unauthorized" },
 					"403": { "$ref": "#/components/responses/Forbidden" },
-					"422": { "$ref": "#/components/responses/BadRequest" }
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		},
@@ -350,7 +368,8 @@
 							}
 						}
 					},
-					"400": { "$ref": "#/components/responses/BadRequest" }
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			},
 			"post": {
@@ -373,7 +392,7 @@
 				},
 				"responses": {
 					"201": {
-						"description": "TCreated time slot id",
+						"description": "Created time slot id",
 						"content": {
 							"application/json": {
 								"schema": {
@@ -382,7 +401,13 @@
 										{
 											"type": "object",
 											"properties": {
-												"data": { "type": "integer", "minimum": 1 }
+												"data": {
+													"type": "object",
+													"required": ["timeSlotId"],
+													"properties": {
+														"timeSlotId": { "type": "integer", "minimum": 1 }
+													}
+												}
 											}
 										}
 									]
@@ -392,7 +417,11 @@
 					},
 					"400": { "$ref": "#/components/responses/BadRequest" },
 					"401": { "$ref": "#/components/responses/Unauthorized" },
-					"403": { "$ref": "#/components/responses/Forbidden" }
+					"403": { "$ref": "#/components/responses/Forbidden" },
+					"404": { "$ref": "#/components/responses/NotFound" },
+					"409": { "$ref": "#/components/responses/Conflict" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		},
@@ -423,7 +452,9 @@
 							}
 						}
 					},
-					"404": { "$ref": "#/components/responses/NotFound"}
+					"404": { "$ref": "#/components/responses/NotFound"},
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		},
@@ -453,8 +484,9 @@
 							}
 						}
 					},
-					"400": { "$ref": "#/components/responses/BadRequest" },
-					"404": { "$ref": "#/components/responses/NotFound" }
+					"404": { "$ref": "#/components/responses/NotFound" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		},
@@ -487,7 +519,9 @@
 					"400": { "$ref": "#/components/responses/BadRequest" },
 					"401": { "$ref": "#/components/responses/Unauthorized" },
 					"404": { "$ref": "#/components/responses/NotFound"},
-					"409": { "$ref": "#/components/responses/Conflict" }
+					"409": { "$ref": "#/components/responses/Conflict" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			},
 			"get": {
@@ -513,7 +547,8 @@
 							}
 						}
 					},
-					"401": { "$ref": "#/components/responses/Unauthorized" }
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		},
@@ -544,10 +579,11 @@
 							}
 						}
 					},
-					"400": { "$ref": "#/components/responses/BadRequest" },
 					"401": { "$ref": "#/components/responses/Unauthorized" },
 					"403": { "$ref": "#/components/responses/Forbidden" },
-					"404": { "$ref": "#/components/responses/NotFound" }
+					"404": { "$ref": "#/components/responses/NotFound" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			},
 			"put": {
@@ -574,7 +610,9 @@
 					"401": { "$ref": "#/components/responses/Unauthorized" },
 					"403": { "$ref": "#/components/responses/Forbidden" },
 					"404": { "$ref": "#/components/responses/NotFound" },
-					"409": { "$ref": "#/components/responses/Conflict" }
+					"409": { "$ref": "#/components/responses/Conflict" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		}
@@ -764,7 +802,7 @@
 			},
 			"ReservationDetails": {
 				"type": "object",
-				"required": ["reservId", "timeSlotId", "startDateTime", "endDateTime", "partySize", "dietaryRequirements", "tableAssigements"],
+				"required": ["reservId", "timeSlotId", "startDateTime", "endDateTime", "partySize", "dietaryRequirements", "tableAssignments"],
 				"properties": {
 					"reservId": { "type": "integer", "minimum": 1 },
 					"timeSlotId": { "type": "integer" },
@@ -809,39 +847,55 @@
 		},
 		"responses": {
 			"BadRequest": {
-				"description": "Validation error",
-				"content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+				"description": "Bad request",
+				"content": {
+					"application/json": {
+						"schema": { "$ref": "#/components/schemas/Error" }
+					}
+				}
 			},
 			"Unauthorized": {
 				"description": "Not authenticated",
-				"content": { "application/json": {
-					"schema": {
-					"allOf": [
-						{ "$ref": "#/components/schemas/Error" },
-						{
-							"type": "object",
-							"properties": {
-								"message": { "enum": ["Not Authenticated!"] }
-							}
-						}
-						]
+				"content": {
+					"application/json": {
+						"schema": { "$ref": "#/components/schemas/Error" }
 					}
 				}
-			}
 			},
 			"Forbidden": {
 				"description": "Not authorized",
-				"content": { "application/json": {
-					"schema": { "$ref": "#/components/schemas/Error" }
+				"content": {
+					"application/json": {
+						"schema": { "$ref": "#/components/schemas/Error" }
+					}
 				}
-			}
 			},
 			"NotFound": {
 				"description": "Not found",
-				"content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+				"content": {
+					"application/json": { 
+						"schema": { "$ref": "#/components/schemas/Error" }
+					}
+				}
 			},
 			"Conflict": {
 				"description": "Conflict",
+				"content": {
+					"application/json": {
+						"schema": { "$ref": "#/components/schemas/Error" }
+					}
+				}
+			},
+			"UnprocessableEntity": {
+				"description": "Unprocessable entity",
+				"content": {
+					"application/json": {
+						"schema": { "$ref": "#/components/schemas/Error" }
+					}
+				}
+			},
+			"InternalServerError": {
+				"description": "Internal server error",
 				"content": {
 					"application/json": {
 						"schema": { "$ref": "#/components/schemas/Error" }
