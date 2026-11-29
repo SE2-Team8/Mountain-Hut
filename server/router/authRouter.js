@@ -29,7 +29,7 @@ router.post('/register',
         body('fullName').notEmpty().withMessage('fullName is required').isString().withMessage('Full name must be a string'),
         body('phone').notEmpty().withMessage('phone is required').isString().withMessage('Phone must be a string'),
         body('notes').optional( { values: 'null' }).isString().withMessage('notes must be a string'),
-        body('emergecnyContact').optional( { values: 'null' }).isString().withMessage('emergencyContact must be a string')
+        body('emergencyContact').optional( { values: 'null' }).isString().withMessage('emergencyContact must be a string')
     ]),
     wrapController(authController.register));
 router.post('/change-password', isAuthenticated, checkAllowedFields(["currentPassword", "newPassword"]),

@@ -51,14 +51,19 @@ const reservationController = {
 		if (!timeSlot)
 			return responseError(res, null, `Time slot with timeSltoId=${timeSlotId} not found`, 404);
 
-		// if the request is not made by an employee, a reservation can be done only up to 2h before the time slot start time
-		if (!reqFromStaff) {
-			const startMs = timeSlot.startDateTime.getTime();
-			const nowMs = Date.now();
+		const startMs = timeSlot.startDateTime.getTime();
+		const nowMs = Date.now();
+		
+		// if the request is made by an employee, it cannot be for a timeslot that is already started,
+		// otherwise a reservation can be done only up to 2h before the time slot start time,
+		const minLeadMs = reqFromStaff? 0 : (2 * 60 * 60 * 1000);
 
-			// since startMs and nowMs are in milliseconds -> 2h = 2 * 60(minutes) * 60(seconds) * 1000(milliseconds)
-			if (startMs - nowMs < (2 * 60 * 60 * 1000))
-				return responseError(res, null, "Reservation has to be taken at least 2 hours before the slot.", 400);
+		// since startMs and nowMs are in milliseconds -> 2h = 2 * 60(minutes) * 60(seconds) * 1000(milliseconds)
+		if (startMs - nowMs < minLeadMs) {
+			const errMsg = reqFromStaff?
+			"Reservations can be done only for future time slots." : 
+			"Reservations can be done until 2 hours before the time slot start."
+			return responseError(res, null, errMsg, 400);
 		}
 
 		// if the request is made for an existing hiker, only 1 reservation can be done
