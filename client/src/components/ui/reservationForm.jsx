@@ -7,7 +7,7 @@ import api from "@/api";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { formatDateTime, getLocalDateValue } from "@/utils/date";
+import { formatDateTime, getLocalDateValue, dateAndTimeStringsToDate } from "@/utils/date";
 import { RequirementsSection, requirementItemSchema, requirementItemToObj } from "@/components/ui/requirementsSection";
 
 const EMPTY_SLOTS = Object.freeze([]);
@@ -145,11 +145,8 @@ function ReservationForm({ isBookable, notBookableMessage, getBodyFields, onSucc
 
   const fetchAvailability = useCallback(async (selectedDate, isCurrent = () => true) => {
     setLoading(true);
-
-    const startOfDay = new Date(selectedDate);
-    startOfDay.setHours(0, 0, 0, 0);
-    const endOfDay = new Date(selectedDate);
-    endOfDay.setHours(23, 59, 59, 999);
+    const startOfDay = dateAndTimeStringsToDate(selectedDate, "00:00");
+    const endOfDay = new Date(startOfDay.getTime() + 24 * 60 * 60 * 1000 - 1);
 
     try {
       const response = await api.timeslots.getAll({
