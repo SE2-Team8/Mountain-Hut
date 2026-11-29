@@ -1,13 +1,24 @@
 import { useState } from "react";
 import { Navigate, useLocation } from "react-router";
 import { UserRoundCheck } from "lucide-react";
+import { toast } from "sonner";
 import HikerPicker from "@/components/ui/hikerPicker";
+import ReservationForm from "@/components/ui/reservationForm";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FieldGroup, FieldSeparator } from "@/components/ui/field";
 import useUserStore from "@/store/user";
-import { HikerMode, emptyHikerSelection, getHikerSelectionError } from "@/utils/hikerSelection";
+import { HikerMode, emptyHikerSelection, getHikerSelectionError, hikerSelectionToReservationFields } from "@/utils/hikerSelection";
 
 const STAFF_ROLES = new Set(["EMPLOYEE", "WARDEN"]);
+
+// an employee can book any slot that has not started yet.
+// The slots are saved with the hut's wall clock written as if it were UTC (see formatDateTime and dateAndTimeStringsToDate),
+// so the current time must be written in the same way before comparing it with the start of a slot
+function isBookable(slot) {
+	const now = new Date();
+	const nowAsWallClock = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(), now.getSeconds());
+	return new Date(slot.startDateTime).getTime() > nowAsWallClock;
+}
 
 // a reservation entered by an employee:
 function PageBookForHiker() {
@@ -19,6 +30,8 @@ function PageBookForHiker() {
 	);
 	// the error of the first part is shown only after the first attempt to confirm
 	const [showHikerError, setShowHikerError] = useState(false);
+	// changing the key of the reservation form starts it again from scratch
+	const [formKey, setFormKey] = useState(0);
 
 	if (!user) return <Navigate to="/auth/login" replace />;
 	if (!STAFF_ROLES.has(user.role)) return <Navigate to="/" replace />;
@@ -45,10 +58,21 @@ function PageBookForHiker() {
 
 						<FieldSeparator />
 
-						{/*
-							TODO: reserve for an hiker
-						*/}
 						<ReservationFor selection={hikerSelection} hikerError={hikerError} onShowError={() => setShowHikerError(true)} />
+
+						<ReservationForm
+							key={formKey}
+							isBookable={isBookable}
+							notBookableMessage="This slot has already started"
+							getBodyFields={() => hikerSelectionToReservationFields(hikerSelection, user.userId)}
+							disabled={Boolean(hikerError)}
+							onSuccess={() => {
+								toast.success("Reservation confirmed!");
+								// stay on the page, ready for a new reservation
+								setHikerSelection(emptyHikerSelection());
+								setFormKey((key) => key + 1);
+							}}
+						/>
 					</FieldGroup>
 				</CardContent>
 			</Card>
