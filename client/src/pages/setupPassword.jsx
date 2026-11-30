@@ -23,7 +23,8 @@ const formSchema = zod.object({
   path: ["confirmPassword"],
 });
 
-function PageSetupPassword() {
+function PageSetupPassword({mode}) {
+  const isSetupMode = mode == "setup";
   const { hash } = useLocation();
   const token = new URLSearchParams(hash.slice(1)).get("token");
   const hasToken = /^[0-9a-f]{64}$/.test(token ?? "");
@@ -34,7 +35,10 @@ function PageSetupPassword() {
   });
 
   async function setPassword({ password }) {
-    const response = await api.auth.setupPassword({ token, password });
+	console.log(isSetupMode);
+    const response = isSetupMode? 
+	await api.auth.setupPassword({ token, password }) : 
+	await api.auth.resetPassword({ token, password });
     if (response?.success) {
       toast.success(response.message);
       navigate("/auth/login", { replace: true });
@@ -44,9 +48,11 @@ function PageSetupPassword() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Set up your password</CardTitle>
+        <CardTitle>{isSetupMode? "Set up" : "Reset" } your password</CardTitle>
         <CardDescription>
-          {hasToken ? "Choose a password with 8 to 32 characters." : "Open the setup link from your Mountain Hut email."}
+          {hasToken ? "Choose a password with 8 to 32 characters." : 
+		  isSetupMode? "Open the setup link from your Mountain Hut email." :
+		  "Open the reset link from your Mountain Hut email."}
         </CardDescription>
       </CardHeader>
       <CardContent>

@@ -85,7 +85,12 @@ const router = createBrowserRouter([
             },
             {
                 path: 'auth/setup-password',
-                Component: PageSetupPassword
+                Component: () => <PageSetupPassword mode="setup"/>
+            },
+			,
+            {
+                path: 'auth/reset-password',
+                Component: () => <PageSetupPassword mode="reset"/>
             }
         ]
     },

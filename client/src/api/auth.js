@@ -6,6 +6,7 @@ const authApi = {
     getCurrentSession: () => httpClient.get('/auth/me', {}, {silent: true}),
     logout: () => httpClient.post('/auth/logout'),
     setupPassword: (payload) => httpClient.post('/auth/setup-password', payload),
+    resetPassword: (payload) => httpClient.post('/auth/set-new-password', payload),
 };
 
 export default authApi;
