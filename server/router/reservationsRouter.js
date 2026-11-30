@@ -41,4 +41,10 @@ router.put('/:id', isAuthenticated, checkAllowedFields(["timeSlotId", "partySize
     ]),
     wrapController(reservationController.update));
 
+router.delete('/:id', isAuthenticated,
+    validator([
+        param('id').isInt({ min: 1 }).withMessage('reservId must be a positive integer').toInt(),
+    ]),
+    wrapController(reservationController.cancel));
+
 export default router;

@@ -36,6 +36,7 @@ function createDBTables() {
 		dietaryRequirements TEXT NOT NULL,
 		temporaryHikerName TEXT,
 		temporaryHikerPhone TEXT,
+		cancelledAt TEXT,
 		FOREIGN KEY (userId) REFERENCES users(userId),
 		FOREIGN KEY (timeSlotId) REFERENCES timeSlots(timeSlotId)
 	)`,

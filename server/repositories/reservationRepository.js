@@ -1,47 +1,57 @@
 import { stringISOToDate } from "../utils/dateTimeFormatter.js";
 import { queryAll, queryGet, queryRun, withTransaction } from "../utils/query.js";
 
-function Reservation(reservId, timeSlotId, userId, partySize, dietaryRequirements, startDateTime = null, endDateTime = null, tableAssignments = null) {
+function Reservation(reservId, timeSlotId, userId, partySize, dietaryRequirements, startDateTime = null, endDateTime = null, tableAssignments = null, cancelledAt = null) {
 	this.reservId = reservId;
 	this.timeSlotId = timeSlotId;
 	this.userId = userId;
 	this.partySize = partySize;
 	this.dietaryRequirements = dietaryRequirements;
+	this.cancelledAt = cancelledAt;
 	if (startDateTime) this.startDateTime = startDateTime;
 	if (endDateTime) this.endDateTime = endDateTime;
 	if (tableAssignments) this.tableAssignments = tableAssignments;	// [{ tableId, tableNumber, occupiedSeats }]
+}
+
+function reservationFromRow(row, assignments = null) {
+	return new Reservation(
+		row.reservId, row.timeSlotId, row.userId, row.partySize, JSON.parse(row.dietaryRequirements),
+		stringISOToDate(row.startDateTime), stringISOToDate(row.endDateTime), assignments, row.cancelledAt
+	);
 }
 
 // returns the reservation with the given id, or null if not found:
 // { reservId, userId, timeSlotId, partySize, dietaryRequirements, startDateTime, endDateTime,
 // 		tablesAssignments: [{ tableId, tableNumber, occupiedSeats }] (sorted by table number) }
 async function getReservationById(reservId) {
-	const row = await queryGet(
-		`SELECT reservations.*, timeSlots.startDateTime, timeSlots.endDateTime 
-		FROM reservations JOIN timeSlots ON reservations.timeSlotId = timeSlots.timeSlotId
-		WHERE reservations.reservId = ?`, [reservId]
+	const rows = await queryAll(
+		`SELECT r.*, s.startDateTime, s.endDateTime, t.tableId, t.tableNumber, a.occupiedSeats
+		FROM reservations r
+		JOIN timeSlots s ON s.timeSlotId = r.timeSlotId
+		LEFT JOIN tableAssignments a ON a.reservId = r.reservId
+		LEFT JOIN tables t ON t.tableId = a.tableId
+		WHERE r.reservId = ?
+		ORDER BY t.tableNumber`, [reservId]
 	);
 
+	const [row] = rows;
 	if (!row)
 		return null;
 
-	const assignments = await queryAll(
-		`SELECT tableAssignments.tableId, tables.tableNumber, tableAssignments.occupiedSeats
-		FROM tableAssignments JOIN tables ON tableAssignments.tableId = tables.tableId
-		WHERE tableAssignments.reservId = ?
-		ORDER BY tables.tableNumber ASC`, [reservId]
-	);
+	const assignments = rows
+		.filter(({ tableId }) => tableId != null)
+		.map(({ tableId, tableNumber, occupiedSeats }) => ({ tableId, tableNumber, occupiedSeats }));
+	return reservationFromRow(row, assignments);
+}
 
-	return new Reservation(
-		row.reservId,
-		row.timeSlotId,
-		row.userId,
-		row.partySize,
-		JSON.parse(row.dietaryRequirements),
-		stringISOToDate(row.startDateTime),
-		stringISOToDate(row.endDateTime),
-		assignments,
-	);
+async function releaseReservationSeats(reservId, assignments) {
+	for (const { tableId, occupiedSeats } of assignments) {
+		await queryRun(
+			`UPDATE tables SET freeSeats = freeSeats + ? WHERE tableId = ?`,
+			[occupiedSeats, tableId]
+		);
+	}
+	await queryRun(`DELETE FROM tableAssignments WHERE reservId = ?`, [reservId]);
 }
 
 // returns an array of reservations for a specific userId. This method can also filter by timeSlotId, if specified
@@ -59,15 +69,7 @@ async function getReservationsByUser(userId, timeSlotId = null) {
 	if (timeSlotId != null)
 		reservRows = reservRows.filter((row) => row.timeSlotId == timeSlotId);
 
-	return reservRows.map((row) => new Reservation(
-		row.reservId,
-		row.timeSlotId,
-		row.userId,
-		row.partySize,
-		JSON.parse(row.dietaryRequirements),
-		stringISOToDate(row.startDateTime),
-		stringISOToDate(row.endDateTime)
-	));
+	return reservRows.map(row => reservationFromRow(row));
 }
 
 // given a timeSlot id and a party size, this function selects the tables that are assigned to the party with the following rules:
@@ -191,35 +193,23 @@ async function createReservation(userId, timeSlotId, partySize, dietaryRequireme
 async function updateReservation(reservId, timeSlotId, partySize, dietaryRequirements) {
 	return await withTransaction(async () => {
 		const current = await queryGet(
-			`SELECT * FROM reservations
+			`SELECT timeSlotId, partySize, cancelledAt FROM reservations
 			WHERE reservId = ?`, [reservId]
 		);
 
 		if (!current)
 			throw new Error("Reservation not found");
+		if (current.cancelledAt)
+			throw new Error("Cannot update a cancelled reservation");
 
 		const seatsChanged = current.timeSlotId != timeSlotId || current.partySize != partySize;
 
 		if (seatsChanged) {
 			// release the seats currently taken by the reservation
 			const oldAssignments = await queryAll(
-				`SELECT tableId, occupiedSeats 
-				FROM tableAssignments
-				WHERE reservId = ?`, [reservId]
+				`SELECT tableId, occupiedSeats FROM tableAssignments WHERE reservId = ?`, [reservId]
 			);
-
-			for (const { tableId, occupiedSeats } of oldAssignments) {
-				await queryRun(
-					`UPDATE tables
-					SET freeSeats = freeSeats + ?
-					WHERE tableId = ?`, [occupiedSeats, tableId]
-				);
-			}
-
-			await queryRun(
-				`DELETE FROM tableAssignments
-				WHERE reservId = ?`, [reservId]
-			);
+			await releaseReservationSeats(reservId, oldAssignments);
 
 			// select the tables again, as for a new booking (the previously released seats are available again)
 			const reservTables = await getAvailableTables(timeSlotId, partySize);
@@ -252,6 +242,13 @@ async function updateReservation(reservId, timeSlotId, partySize, dietaryRequire
 	});
 }
 
-// TODO (later): deleteReservation
+// The cancellation service loads the reservation and calls this in the same transaction.
+async function markReservationCancelled(reservation) {
+	const result = await queryRun(
+		`UPDATE reservations SET cancelledAt = ? WHERE reservId = ? AND cancelledAt IS NULL`,
+		[new Date().toISOString(), reservation.reservId]
+	);
+	if (result.changes) await releaseReservationSeats(reservation.reservId, reservation.tableAssignments);
+}
 
-export { Reservation, getReservationById, getReservationsByUser, createReservation, getAvailableTables, updateReservation };
+export { Reservation, getReservationById, getReservationsByUser, createReservation, getAvailableTables, updateReservation, markReservationCancelled };

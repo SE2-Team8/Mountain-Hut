@@ -1,6 +1,7 @@
 import {createReservation, getReservationById,getReservationsByUser, updateReservation} from "../repositories/reservationRepository.js";
 import { getTimeSlotById } from "../repositories/timeSlotRepository.js";
 import { getUserById, isStaff } from "../repositories/userRepository.js";
+import { cancelReservation } from "../services/reservationService.js";
 import { sendTemplateEmail } from "../services/smtpService.js";
 import { formatDateTime } from "../utils/dateTimeFormatter.js";
 import { responseError, responseSuccess } from "../utils/response.js";
@@ -69,7 +70,7 @@ const reservationController = {
 		// if the request is made for an existing hiker, only 1 reservation can be done
 		if (reqForExistingHiker) {
 			const alreadyTaken = await getReservationsByUser(reservationUserId, timeSlotId);
-			if (alreadyTaken && alreadyTaken.length > 0)
+			if (alreadyTaken?.some(booking => !booking.cancelledAt))
 				return responseError(res, null, "User already has a reservation for the selected time slot", 409);
 		}
 
@@ -131,6 +132,7 @@ const reservationController = {
 			startDateTime: reservation.startDateTime,
 			endDateTime: reservation.endDateTime,
 			partySize: reservation.partySize,
+			cancelledAt: reservation.cancelledAt,
 			dietaryRequirements: reservation.dietaryRequirements,
 			tableAssignments: reservation.tableAssignments,
 		};
@@ -145,6 +147,11 @@ const reservationController = {
 		return responseSuccess(res, reservations, "Reservations retrieved");
 	},
 
+	cancel: async (req, res) => {
+		await cancelReservation(req.params.id, req.user.userId);
+		return responseSuccess(res, null, "Reservation successfully cancelled");
+	},
+
 	update: async (req, res) => {
 		const reservId = Number(req.params.id);
 		const { timeSlotId, partySize, dietaryRequirements } = req.body;
@@ -154,6 +161,8 @@ const reservationController = {
 		if (!reservation) return responseError(res, null, `Reservation ${reservId} not found`, 404);
 		if (reservation.userId !== userId)
 			return responseError(res, null, "You cannot update another user's reservation", 403);
+		if (reservation.cancelledAt)
+			return responseError(res, null, "Cannot update a cancelled reservation", 409);
 
 		const timeSlot = await getTimeSlotById(timeSlotId);
 		if (!timeSlot) return responseError(res, null, `Time slot with timeSlotId=${timeSlotId} not found`, 404);
@@ -169,7 +178,7 @@ const reservationController = {
 			return responseError(res, null, "Reservation has to be updated at least 48 hours before the slot.", 400);
 
 		const reservationsForSlot = await getReservationsByUser(userId, timeSlotId);
-		if (reservationsForSlot?.some(item => item.reservId !== reservId))
+		if (reservationsForSlot?.some(item => !item.cancelledAt && item.reservId !== reservId))
 			return responseError(res, null, "Reservation for that time slot already exists", 409);
 
 		const seatsAvailable = timeSlot.freeSeats
@@ -180,6 +189,10 @@ const reservationController = {
 		try {
 			await updateReservation(reservId, timeSlotId, partySize, dietaryRequirements);
 		} catch (error) {
+			if (error.message === "Reservation not found")
+				return responseError(res, null, error.message, 404);
+			if (error.message === "Cannot update a cancelled reservation")
+				return responseError(res, null, error.message, 409);
 			if (error.message === "Not enough free seats to change the reservation")
 				return responseError(res, null, "Not enough free seats", 400);
 			throw error;
