@@ -9,7 +9,7 @@ const FEATURES = [
     {
         icon: Utensils,
         title: "Meals at the hut",
-        text: "Simple, hearty food and drink, served at set times throughout the day.",
+        text: "Simple, healty food and drink, served at set times throughout the day.",
     },
     {
         icon: Users,
@@ -72,7 +72,7 @@ const HUT_INFO = [
     {
         icon: Search,
         title: "Points of interest",
-        text: "From me you can reach Major Waterfall and the Old Mill.",
+        text: "From here you can reach Major Waterfall and the Old Mill.",
     },
 ];
 
