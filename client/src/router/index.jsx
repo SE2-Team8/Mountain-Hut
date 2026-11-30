@@ -16,6 +16,7 @@ import auth from "@/middlewares/auth";
 import PageInspectReservation from "@/pages/inspectReservation";
 import PageBookForHiker from "@/pages/bookForHiker";
 import PageCreateHiker from "@/pages/createHiker";
+import PageForgotPassword from "@/pages/forgotPassword";
 
 const router = createBrowserRouter([
     {
@@ -87,10 +88,13 @@ const router = createBrowserRouter([
                 path: 'auth/setup-password',
                 Component: () => <PageSetupPassword mode="setup"/>
             },
-			,
             {
                 path: 'auth/reset-password',
                 Component: () => <PageSetupPassword mode="reset"/>
+            },
+			{
+                path: 'auth/forgot-password',
+                Component: PageForgotPassword
             }
         ]
     },

@@ -79,8 +79,7 @@ function PageLogin() {
               control={form.control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-
-                  <FieldLabel htmlFor='password'>Password</FieldLabel>
+                  <FieldLabel className="-mt-3 mb-0" htmlFor='password'>Password</FieldLabel>
                   <Input
                     {...field}
                     id='password'
@@ -91,10 +90,14 @@ function PageLogin() {
                     &&
                     <FieldError errors={[fieldState.error]} />
                   }
-
                 </Field>
               )} />
-            <Field>
+			<div className="-mt-4 mb-1 text-left">
+				<Link className="link text-xs" to="/auth/forgot-password">
+					Forgot password?
+				</Link>
+			</div>
+            <Field className="-mt-3 mb-0" >
               <Button type="submit">Login</Button>
               <Link className = 'link' to = "/auth/signup">Sign Up</Link> 
             </Field>
