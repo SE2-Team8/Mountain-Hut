@@ -30,22 +30,26 @@ import {
 
 // --- helpers -------------------------------------------------------------
 
-function toDateInputValue(d) {
+function localDateToInputValue(d) {
   const local = new Date(d.getTime() - d.getTimezoneOffset() * 60_000);
   return local.toISOString().slice(0, 10);
+}
+
+function UTCDateToInputValue(d) {
+  return d.toISOString().slice(0, 10);
 }
 
 function todayISO() {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
-  return toDateInputValue(d);
+  return localDateToInputValue(d);
 }
 
 function tomorrowISO() {
   const d = new Date();
   d.setDate(d.getDate() + 1);
   d.setHours(0, 0, 0, 0);
-  return toDateInputValue(d);
+  return localDateToInputValue(d);
 }
 
 // --- schema --------------------------------------------------------------
@@ -72,7 +76,7 @@ function ReservationEditForm({ reservation, onCancel, onSuccess }) {
     mode: "onChange",
     reValidateMode: "onChange",
     defaultValues: {
-      date: toDateInputValue(new Date(reservation.startDateTime)),
+      date: UTCDateToInputValue(new Date(reservation.startDateTime)),
       partySize: reservation.partySize,
       timeSlotId: reservation.timeSlotId,
       dietaryRequirements: (reservation.dietaryRequirements ?? []).map((reqObj) => requirementObjToItem(reqObj)),
@@ -353,7 +357,7 @@ function ReservationReadView({ reservation, onEdit }) {
         <div>
           <dt className={labelClass}>Date</dt>
           <dd className={valueClass}>
-            {toDateInputValue(new Date(reservation.startDateTime))}
+            {UTCDateToInputValue(new Date(reservation.startDateTime))}
           </dd>
         </div>
         <div>
