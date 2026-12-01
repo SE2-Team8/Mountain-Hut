@@ -8,9 +8,21 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { formatDateTime, getLocalDateValue } from "@/utils/date";
+import { dateAndTimeStringsToDate, formatDateTime, getLocalDateValue } from "@/utils/date";
 import { Link } from "react-router";
-
+ 
+const RESERVATION_CUTOFF_MS = 2 * 60 * 60 * 1000;
+ 
+// same rule as the reservation of a hiker: only the slots that start at least 2 hours from now are shown.
+// The slots are saved with the hut's wall clock written as if it were UTC (see formatDateTime and dateAndTimeStringsToDate),
+// so the current time must be written in the same way before comparing it with the start of a slot
+function isBookable(slot) {
+  const now = new Date();
+  const nowAsWallClock = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(), now.getSeconds());
+  return slot.freeSeats > 0
+    && new Date(slot.startDateTime).getTime() - nowAsWallClock >= RESERVATION_CUTOFF_MS;
+}
+ 
 const availabilitySchema = zod.object({
   date: zod.iso.date("Choose a valid date."),
   timeSlotId: zod.string().min(1, "Choose a time slot.").transform(Number),
@@ -18,12 +30,12 @@ const availabilitySchema = zod.object({
     .int("Party size must be a whole number.")
     .min(1, "Enter at least 1 person."),
 });
-
+ 
 function PageAvailability() {
   const [result, setResult] = useState(null);
   const [dayAvailability, setDayAvailability] = useState({ date: null, slots: [], error: false });
   const [loadingSlots, setLoadingSlots] = useState(false);
-
+ 
   const form = useForm({
     resolver: zodResolver(availabilitySchema),
     mode: "onSubmit",
@@ -34,28 +46,26 @@ function PageAvailability() {
       partySize: 1,
     },
   });
-
+ 
   const { control, handleSubmit, formState, setValue } = form;
   const date = useWatch({ control, name: "date" });
   const timeSlotId = useWatch({ control, name: "timeSlotId" });
-  const slots = dayAvailability.slots ?? [];
+  const slots = (dayAvailability.slots ?? []).filter(isBookable);
   const dateIsValid = date && !Number.isNaN(new Date(date).getTime());
-
+ 
   const fetchAvailability = useCallback(async (selectedDate, isCurrent = () => true) => {
     setLoadingSlots(true);
-    const startOfDay = new Date(selectedDate);
-    startOfDay.setHours(0, 0, 0, 0);
-    const endOfDay = new Date(selectedDate);
-    endOfDay.setHours(23, 59, 59, 999);
-
+    const startOfDay = dateAndTimeStringsToDate(selectedDate, "00:00");
+    const endOfDay = new Date(startOfDay.getTime() + 24 * 60 * 60 * 1000 - 1);
+ 
     try {
       const response = await api.timeslots.getAll({
         from: startOfDay.toISOString(),
         to: endOfDay.toISOString(),
       });
-
+ 
       if (!isCurrent()) return;
-
+ 
       if (response?.success && Array.isArray(response.data)) {
         setDayAvailability({ date: selectedDate, slots: response.data, error: false });
       } else {
@@ -67,33 +77,33 @@ function PageAvailability() {
       if (isCurrent()) setLoadingSlots(false);
     }
   }, []);
-
+ 
   useEffect(() => {
     setValue("timeSlotId", "");
     setResult(null);
-
+ 
     if (dateIsValid) {
       let active = true;
       fetchAvailability(date, () => active);
       return () => { active = false; };
     }
   }, [date, dateIsValid, fetchAvailability, setValue]);
-
+ 
   async function handleCheckAvailability(values) {
 	  const requestedPartySize = values.partySize;
     setResult(null);
     const selectedSlot = slots.find((s) => s.timeSlotId === values.timeSlotId);
     if (!selectedSlot) return;
-
+ 
     const requestedStart = selectedSlot.startDateTime;
     const requestedFormattedStart = formatDateTime(new Date(requestedStart));
-
+ 
     try {
       const response = await api.timeslots.checkAvailability({
         start: requestedStart,
         partySize: requestedPartySize,
       });
-
+ 
       if (response?.success && response.data) {
         setResult({
           kind: "checked",
@@ -112,11 +122,11 @@ function PageAvailability() {
       setResult({ kind: "error" });
     }
   }
-
+ 
   const allocations = result?.kind === "checked" && result.data.available
     ? result.data.tables ?? []
     : [];
-
+ 
   return (
     <section className="mx-auto max-w-3xl py-8">
       <Card className="border-white/70 bg-card/95 shadow-xl shadow-black/5 backdrop-blur-sm">
@@ -132,7 +142,7 @@ function PageAvailability() {
         <CardContent>
           <form onSubmit={handleSubmit(handleCheckAvailability)}>
             <FieldGroup>
-
+ 
               <Controller
                 name="date"
                 control={control}
@@ -143,6 +153,7 @@ function PageAvailability() {
                       {...field}
                       id="availability-date"
                       type="date"
+                      min={getLocalDateValue()}
                       disabled={formState.isSubmitting}
                       aria-invalid={fieldState.invalid}
                     />
@@ -150,7 +161,7 @@ function PageAvailability() {
                   </Field>
                 )}
               />
-
+ 
               <Controller
                 name="timeSlotId"
                 control={control}
@@ -200,7 +211,7 @@ function PageAvailability() {
                   </Field>
                 )}
               />
-
+ 
               <Controller
                 name="partySize"
                 control={control}
@@ -215,7 +226,7 @@ function PageAvailability() {
                       min="1"
                       step="1"
                       value={field.value ?? ""}
-
+ 
                       disabled={formState.isSubmitting || !timeSlotId}
                       aria-invalid={fieldState.invalid}
                       onChange={(event) => {
@@ -230,7 +241,7 @@ function PageAvailability() {
                   </Field>
                 )}
               />
-
+ 
               <Button 
                 type="submit" 
                 size="lg" 
@@ -242,7 +253,7 @@ function PageAvailability() {
               </Button>
             </FieldGroup>
           </form>
-
+ 
           {result && (
             <section className="mt-6" aria-live="polite">
               {result.kind === "checked" && result.data.available ? (
@@ -256,7 +267,7 @@ function PageAvailability() {
                       </p>
                     </div>
                   </div>
-
+ 
                   <div className="mt-4 border-t border-primary/15 pt-4">
                     <p className="text-sm font-medium">Suggested table arrangement</p>
                     <p className="mt-1 text-sm text-muted-foreground">
@@ -276,7 +287,7 @@ function PageAvailability() {
                       {result.data.freeSeats} {result.data.freeSeats === 1 ? "seat is" : "seats are"} currently free in total.
                     </p>
                   </div>
-
+ 
                   <Button asChild type="submit" size="lg" className="w-full rounded-xl mt-4" disabled={formState.isSubmitting}>
                     <Link
                       to={`/reservations/new?${new URLSearchParams({
@@ -320,5 +331,6 @@ function PageAvailability() {
     </section>
   );
 }
-
+ 
 export default PageAvailability;
+ 
