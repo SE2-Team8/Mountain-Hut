@@ -27,21 +27,21 @@ const users = [
 	{
 		password: process.env.SEED_USER_PWD,
 		role: 'HIKER',
-		fullName: 'Mario Rossi',
-		email: 'r0ssi.mari0.se2.1998@gmail.com',
-		phoneNumber: '+39 9876543210',
-		notes: 'registered mountain guide',
-		emergencyContact: '+39 8765432109'
-	},
-	{
-		password: process.env.SEED_USER_PWD,
-		role: 'HIKER',
 		fullName: 'Giovanni Muciaccia',
 		email: 'gio.ilMucia@gmail.com',
 		phoneNumber: '+39 1212121212',
 		notes: null,
 		emergencyContact: '+39 9876543210'
 	},
+	// {
+	// 	password: process.env.SEED_USER_PWD,
+	// 	role: 'HIKER',
+	// 	fullName: 'Mario Rossi',
+	// 	email: 'r0ssi.mari0.se2.1998@gmail.com',
+	// 	phoneNumber: '+39 9876543210',
+	// 	notes: 'registered mountain guide',
+	// 	emergencyContact: '+39 8765432109'
+	// },
 ];
 
 
@@ -224,14 +224,14 @@ const reservations = [
 		tmpHikerPhone: null
 	},
 	{
-		userId: 4,
+		userId: 3,
 		timeSlotId: 2,
 		partySize: 6,
 		dietaryRequirements: [
 			{ allergies: true, description: "1 No nuts" },
 			{ allergies: false, description: "1 Vegetarian" },
 		],
-		tmpHikerName: "GianFranco DelMonte",
+		tmpHikerName: null,
 		tmpHikerPhone: null
 	}
 ];

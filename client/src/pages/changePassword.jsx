@@ -18,13 +18,13 @@ const formSchema = zod.object({
       return length >= 8 && length <= 32;
     }, "Password must be 8 to 32 characters"),
   newPassword: zod.string()
-    .refine((password) => password.trim().length > 0, "Enter a new password")
+    .refine((password) => password.trim().length > 0, "Enter a new password (not blank)")
     .refine((password) => {
       const presentationSequences = password.match(/[^\uFE0E\uFE0F][\uFE0E\uFE0F]/g)?.length ?? 0;
       const length = Array.from(password).length - presentationSequences;
       return length >= 8 && length <= 32;
     }, "New password must be 8 to 32 characters"),
-  confirmNewPassword: zod.string().min(1, "Confirm the new password"),
+  confirmNewPassword: zod.string().min(1, "Confirm the new password (not blank)"),
 }).refine(({ oldPassword, newPassword, confirmNewPassword }) => newPassword.trim() !== oldPassword.trim(), {
   message: "New password must differ from current password",
   path: ["newPassword"],
