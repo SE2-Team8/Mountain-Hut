@@ -113,7 +113,8 @@ describe("POST /api/reservations - success", () => {
 		expectEnvelope(res, true);
 		expect(await getReservations()).toEqual([
 			{ reservId: res.body.data, userId: await getUserId(HIKER_USER_1.email), timeSlotId: slot1, 
-				partySize: 4, dietaryRequirements: "[]", temporaryHikerName: null, temporaryHikerPhone: null },
+				partySize: 4, dietaryRequirements: "[]", temporaryHikerName: null, temporaryHikerPhone: null,
+				cancelledAt: null },
 		]);
 	});
 
@@ -199,7 +200,7 @@ describe("POST /api/reservations - employee bookings", () => {
 		const booking = await reserveFor(employee, { userId: found.body.data[0].userId }).expect(201);
 		expect(await getReservations()).toEqual([{
 			reservId: booking.body.data, userId, timeSlotId: slot1, partySize: 2,
-			dietaryRequirements: "[]", temporaryHikerName: null, temporaryHikerPhone: null,
+			dietaryRequirements: "[]", temporaryHikerName: null, temporaryHikerPhone: null, cancelledAt: null
 		}]);
 		expect(await getFreeSeats(slot1)).toBe(S1.totalSeats - 2);
 		await expectSeatsConsistent(slot1);
