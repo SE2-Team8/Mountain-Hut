@@ -126,7 +126,7 @@ function PageCreateHiker() {
 									render={({ field, fieldState }) => (
 										<Field data-invalid={fieldState.invalid}>
 											<MandatoryLabel htmlFor="email">Email</MandatoryLabel>
-											<Input {...field} id="email" type="email" autoComplete="off" placeholder="hiker@example.com" aria-invalid={fieldState.invalid} />
+											<Input {...field} id="email" type="email" autoComplete="off" placeholder="email@example.com" aria-invalid={fieldState.invalid} />
 											<FieldDescription>The link to set the password is sent to this address.</FieldDescription>
 											{fieldState.invalid && <FieldError errors={[fieldState.error]} />}
 										</Field>

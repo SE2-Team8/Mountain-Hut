@@ -61,13 +61,13 @@ function PageSetupPassword({mode}) {
             <FieldGroup>
               <Field data-invalid={Boolean(errors.password)}>
                 <FieldLabel htmlFor="password">Password</FieldLabel>
-                <Input id="password" type="password" autoComplete="new-password" required
+                <Input id="password" type="password" autoComplete="new-password" required placeholder="newPassword"
                   aria-invalid={Boolean(errors.password)} {...register("password", { deps: "confirmPassword" })} />
                 <FieldError errors={[errors.password]} />
               </Field>
               <Field data-invalid={Boolean(errors.confirmPassword)}>
                 <FieldLabel htmlFor="confirmPassword">Confirm password</FieldLabel>
-                <Input id="confirmPassword" type="password" autoComplete="new-password" required
+                <Input id="confirmPassword" type="password" autoComplete="new-password" required placeholder="newPassword"
                   aria-invalid={Boolean(errors.confirmPassword)} {...register("confirmPassword")} />
                 <FieldError errors={[errors.confirmPassword]} />
               </Field>

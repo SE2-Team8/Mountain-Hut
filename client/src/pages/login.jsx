@@ -64,7 +64,7 @@ function PageLogin() {
                     {...field}
                     id='email'
                     type='text'
-                    placeholder="Email"
+                    placeholder="email@example.com"
                     aria-invalid={fieldState.invalid} />
                   {
                     fieldState.invalid
@@ -84,6 +84,7 @@ function PageLogin() {
                     {...field}
                     id='password'
                     type='password'
+					placeholder="myPassword"
                     aria-invalid={fieldState.invalid} />
                   {
                     fieldState.invalid

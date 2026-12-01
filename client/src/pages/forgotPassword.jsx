@@ -77,7 +77,7 @@ function PageForgotPassword() {
                     {...field}
                     id='email'
                     type='text'
-                    placeholder="Email"
+                    placeholder="email@example.com"
                     aria-invalid={fieldState.invalid} />
                   {
                     fieldState.invalid

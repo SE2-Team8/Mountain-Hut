@@ -98,7 +98,7 @@ function PageSignUp() {
                       {...field}
                       id='email'
                       type='text'
-                      placeholder="Email"
+                      placeholder="email@example.com"
                       aria-invalid={fieldState.invalid} />
                     {
                       fieldState.invalid
@@ -205,7 +205,7 @@ function PageSignUp() {
                       {...field}
                       id='password'
                       type='password'
-                      placeholder="Password"
+                      placeholder="myPassword"
                       onChange={(e) => {
                         field.onChange(e)
                         if (form.getValues('repeatPassword'))
@@ -231,7 +231,7 @@ function PageSignUp() {
                       {...field}
                       id='repeatPassword'
                       type='password'
-                      placeholder="Repeat Password"
+                      placeholder="myPassword"
                       onChange={(e) => {
                         field.onChange(e)
                         form.trigger('repeatPassword')
