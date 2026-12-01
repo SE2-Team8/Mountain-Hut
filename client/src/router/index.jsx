@@ -17,6 +17,7 @@ import PageInspectReservation from "@/pages/inspectReservation";
 import PageBookForHiker from "@/pages/bookForHiker";
 import PageCreateHiker from "@/pages/createHiker";
 import PageForgotPassword from "@/pages/forgotPassword";
+import PageChangePassword from "@/pages/changePassword";
 
 const router = createBrowserRouter([
     {
@@ -78,7 +79,7 @@ const router = createBrowserRouter([
         children: [
 			{
                 path: 'auth/change-password',
-                Component: PageSignUp, // TODO: place PageChangePassword
+                Component: PageChangePassword,
 				middleware: [auth]
             },
             {

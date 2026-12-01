@@ -8,6 +8,7 @@ const authApi = {
     setupPassword: (payload) => httpClient.post('/auth/setup-password', payload),
     resetPassword: (payload) => httpClient.post('/auth/set-new-password', payload),
     forgotPassword: (payload) => httpClient.post('/auth/forgot-password', payload),
+    changePassword: (payload) => httpClient.post('/auth/change-password', payload),
 };
 
 export default authApi;
