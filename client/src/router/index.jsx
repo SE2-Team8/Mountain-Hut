@@ -76,6 +76,11 @@ const router = createBrowserRouter([
     {
         Component: LayoutAuth,
         children: [
+			{
+                path: 'auth/change-password',
+                Component: PageSignUp, // TODO: place PageChangePassword
+				middleware: [auth]
+            },
             {
                 path: 'auth/login',
                 Component: PageLogin
