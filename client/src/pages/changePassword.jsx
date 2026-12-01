@@ -11,12 +11,7 @@ import * as zod from "zod";
 
 const formSchema = zod.object({
   oldPassword: zod.string()
-    .refine((password) => password.trim().length > 0, "Enter the current password")
-    .refine((password) => {
-      const presentationSequences = password.match(/[^\uFE0E\uFE0F][\uFE0E\uFE0F]/g)?.length ?? 0;
-      const length = Array.from(password).length - presentationSequences;
-      return length >= 8 && length <= 32;
-    }, "Password must be 8 to 32 characters"),
+    .refine((password) => password.trim().length > 0, "Enter the current password"),
   newPassword: zod.string()
     .refine((password) => password.trim().length > 0, "Enter a new password (not blank)")
     .refine((password) => {
