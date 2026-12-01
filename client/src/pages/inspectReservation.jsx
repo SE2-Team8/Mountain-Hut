@@ -178,7 +178,7 @@ function ReservationEditForm({ reservation, onCancel, onSuccess }) {
                 {...field}
                 id="date"
                 type="date"
-                min={tomorrowISO()}
+                min={todayISO()}
                 disabled={formState.isSubmitting}
                 aria-invalid={fieldState.invalid}
               />
