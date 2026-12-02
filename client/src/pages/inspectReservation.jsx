@@ -7,7 +7,7 @@ import * as zod from 'zod';
 import { zodResolver } from "@hookform/resolvers/zod";
 import "../assets/css/auth.css"
 import { useCallback, useEffect, useState } from "react";
-import { Pencil } from "lucide-react";
+import { Pencil, Trash } from "lucide-react";
 
 import { toast } from "sonner";
 
@@ -345,14 +345,24 @@ function ReservationEditForm({ reservation, onCancel, onSuccess }) {
 
 // --- view reservation component ------------------------------------------------------
 
-function ReservationReadView({ reservation, onEdit }) {
+function ReservationReadView({ reservation, onEdit, onDelete, isDeleting }) {
   const requirements = reservation.dietaryRequirements ?? [];
+  const isCancelled = Boolean(reservation.cancelledAt);
 
   const valueClass = "font-medium text-muted-foreground";
   const labelClass = "text-sm text-foreground";
 
   return (
     <div className="space-y-4">
+      {isCancelled && (
+        <p
+          className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive"
+          role="status"
+        >
+          This reservation was cancelled on {formatDateTime(reservation.cancelledAt)}.
+        </p>
+      )}
+
       <dl className="grid gap-3 sm:grid-cols-2">
         <div>
           <dt className={labelClass}>Date</dt>
@@ -398,12 +408,41 @@ function ReservationReadView({ reservation, onEdit }) {
 		</div>
       </dl>
 
-      <div className="flex justify-center pt-2">
+      {!isCancelled && (
+      <div className="grid gap-4 sm:grid-cols-2">
 		<Button type="button" onClick={onEdit} className="gap-2">
 			<Pencil className="size-4" aria-hidden="true" />
 			Edit reservation
 		</Button>
+
+		<AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button type="button" variant="destructive" disabled={isDeleting} className="gap-2">
+          <Trash className="size-4" aria-hidden="true" />
+          {isDeleting ? "Deleting…" : "Delete reservation"}
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete this reservation?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This action cannot be undone. Your reservation will be permanently removed.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={onDelete}
+            disabled={isDeleting}
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+          >
+            {isDeleting ? "Deleting…" : "Delete"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
 	  </div>
+      )}
     </div>
   );
 }
@@ -428,6 +467,7 @@ function PageInspectReservation() {
   const [reservation, setReservation] = useState(null);
   const [reservationLoaded, setReservationLoaded] = useState(false);
   const [mode, setMode] = useState(ReservationMode.VIEW);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // update the reservation by fetching it from the server from its id whenever it changes
   const fetchReservation = useCallback(async () => {
@@ -456,24 +496,50 @@ function PageInspectReservation() {
 	await fetchReservation();
   }
 
+  async function handleDelete() {
+    if (isDeleting || !reservation) return;
+    setIsDeleting(true);
+
+    try {
+      const response = await api.reservations.delete(reservation.reservId);
+      if (response?.success) {
+        toast.success("Reservation deleted");
+        navigate("/reservations", { viewTransition: true }); // oppure la rotta della lista prenotazioni
+      } else {
+        toast.error(response?.message || "Could not delete the reservation");
+      }
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
+  const isEditing = mode === ReservationMode.EDIT && !reservation?.cancelledAt;
+
   return (
+    
    <Card className="mx-auto mt-12 w-full max-w-4xl border-white/70 bg-card/95 shadow-xl shadow-black/5 backdrop-blur-sm">
       
-        {reservationLoaded ?
-			(<CardHeader>
-				<CardTitle>
-				{ mode === ReservationMode.EDIT ? "Edit your reservation" : "Reservation details" }
-				</CardTitle>
-			</CardHeader>) : (
-				<></>
-			)
-		}
+    {reservationLoaded && (
+      <CardHeader>
+        <div className="flex items-center justify-between gap-3">
+          <CardTitle>
+            {isEditing ? "Edit your reservation" : "Reservation details"}
+          </CardTitle>
+          {reservation?.cancelledAt && (
+            <span className="rounded-full bg-destructive/10 px-2.5 py-0.5 text-xs font-medium text-destructive">
+              Cancelled
+            </span>
+          )}
+        </div>
+      </CardHeader>
+    )}
+
       <CardContent>
 		{!reservationLoaded ? (
 			<p className="rounded-xl border border-dashed p-5 text-center text-sm text-muted-foreground" role="status">
 			Loading reservation data...
 			</p>
-		) : mode === ReservationMode.EDIT ? (
+		) : isEditing ? (
 			<ReservationEditForm
 			reservation={reservation}
 			onCancel={handleEditCancel}
@@ -483,6 +549,8 @@ function PageInspectReservation() {
 			<ReservationReadView
 			reservation={reservation}
 			onEdit={() => setMode(ReservationMode.EDIT)}
+      onDelete={handleDelete}
+      isDeleting={isDeleting}
 			/>
 		)}
 		</CardContent>

@@ -5,6 +5,7 @@ const reservationsApi = {
     getAll: () => httpClient.get('/reservations', {}, { silent: true }),
     get: (reservId) => httpClient.get(`/reservations/${reservId}`),
     update: (reservId, data) => httpClient.put(`/reservations/${reservId}`, data),
+    delete: (reservId) => httpClient.delete(`/reservations/${reservId}`)
 };
 
 export default reservationsApi;
