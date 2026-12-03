@@ -348,6 +348,15 @@ function ReservationEditForm({ reservation, onCancel, onSuccess }) {
 function ReservationReadView({ reservation, onEdit, onDelete, isDeleting }) {
   const requirements = reservation.dietaryRequirements ?? [];
   const isCancelled = Boolean(reservation.cancelledAt);
+  const [now, setNow] = useState(() => new Date());
+  const reservDate = new Date(reservation.startDateTime);
+  useEffect(() => {
+	const id = setInterval(() => setNow(new Date()), 1_000);
+	return () => clearInterval(id);
+  }, []);
+
+  // can only edit 48h before reservation
+  const canEditReservation = reservDate.getTime() - now.getTime() > 48 * 3600 * 1000;
 
   const valueClass = "font-medium text-muted-foreground";
   const labelClass = "text-sm text-foreground";
@@ -410,7 +419,7 @@ function ReservationReadView({ reservation, onEdit, onDelete, isDeleting }) {
 
       {!isCancelled && (
       <div className="grid gap-4 sm:grid-cols-2">
-		<Button type="button" onClick={onEdit} className="gap-2">
+		<Button type="button" onClick={onEdit} className="gap-2" disabled={!canEditReservation}>
 			<Pencil className="size-4" aria-hidden="true" />
 			Edit reservation
 		</Button>
