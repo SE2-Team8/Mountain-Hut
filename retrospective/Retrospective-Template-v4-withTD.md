@@ -35,7 +35,7 @@ sections:
 
 > place technical tasks corresponding to story `#0` and leave out story points (not applicable in this case)
 
-- Hours per task  <span style="color:red">per person</span>  (average, standard deviation)
+- Hours per task <span style="color:red">per person</span> (average, standard deviation)
 - Total task estimation error ratio: sum of total hours estimation / sum of total hours spent -1
 
   
@@ -55,7 +55,10 @@ sections:
 - Code review: 
   - Total hours estimated 
   - Total hours spent
-
+- Technical Debt management:
+  - Strategy adopted (summary)
+  - Total hours estimated estimated at sprint planning
+  - Total hours spent
   
 
 
