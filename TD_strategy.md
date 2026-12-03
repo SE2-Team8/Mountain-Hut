@@ -10,11 +10,11 @@ Since the SonarCloud analysis showed that there were not many issues along the e
 
 The strategy we defined to solve the issues in the project has three layers:
 
-1) First we sort the issues based on their severity (high > medium > low).
+1) We picked first the issues with higher severity (high > medium > low).
 
-2) Then we sort them based on the importance of the features in our project (reliability > security > maintainability).
+2) Then we picked issues based on the importance of the features in our project (reliability > security > maintainability).
 
-3) Finally we sort them by the estimation time to solve them.
+3) Then we solved them based on their estimation time (higher estimation time = higher priority)
 
 ## Issues
 
