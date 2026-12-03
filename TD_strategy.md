@@ -12,9 +12,9 @@ The strategy we defined to solve the issues in the project has three layers:
 
 1) We picked first the issues with higher severity (high > medium > low).
 
-2) Then we picked issues based on the importance of the features in our project (reliability > security > maintainability).
+2) For issues within the same severity, we prioritized them based on the importance of the features in our project (reliability > security > maintainability).
 
-3) Then we solved them based on their estimation time (higher estimation time = higher priority)
+3) For issues within the same feature, we solved them based on their estimation time (higher estimation time = higher priority)
 
 ## Issues
 
