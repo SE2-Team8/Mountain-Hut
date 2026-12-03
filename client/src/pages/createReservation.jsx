@@ -4,6 +4,7 @@ import { getLocalDateValue } from "@/utils/date";
 import { useNavigate, useSearchParams } from "react-router";
 import ReservationForm from "@/components/ui/reservationForm";
 import useUserStore from "@/store/user";
+import { useEffect } from "react";
 
 const RESERVATION_CUTOFF_MS = 2 * 60 * 60 * 1000;
 
@@ -48,6 +49,12 @@ function PageCreateReservation() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const user = useUserStore((state) => state.user);
+
+  useEffect(() => {
+    if (!user || user.role !== "HIKER") {
+		navigate("/");
+	}
+  }, []);
 
   return (
     <section className="mx-auto max-w-3xl py-8">
