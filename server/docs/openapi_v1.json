@@ -19,6 +19,7 @@
 			"get": {
 				"tags": ["Users"],
 				"summary": "Get a user by ID",
+				"security": [{ "cookieAuth": [] }],
 				"description": "Requires an authenticated user with role EMPLOYEE or WARDEN.",
 				"parameters": [
 					{ "name": "userId", "in": "path", "required": true, "schema": { "type": "integer" } }
@@ -42,7 +43,8 @@
 					},
 					"401": { "$ref": "#/components/responses/Unauthorized" },
 					"403": { "$ref": "#/components/responses/Forbidden" },
-					"404": { "$ref": "#/components/responses/NotFound" }
+					"404": { "$ref": "#/components/responses/NotFound" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		},
@@ -72,7 +74,9 @@
 						} 
 						} }
 					},
-					"401": { "$ref": "#/components/responses/Unauthorized" }
+					"400": { "$ref": "#/components/responses/BadRequest" },
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		},
@@ -98,7 +102,8 @@
 						} 
 						} }
 					},
-					"401": { "$ref": "#/components/responses/Unauthorized" }
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		},
@@ -121,7 +126,8 @@
 							]
 						} 
 						} }
-					}
+					},
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		},
@@ -151,10 +157,189 @@
 						} }
 					},
 					"400": { "$ref": "#/components/responses/BadRequest" },
-					"409": { "description": "Email already registered" }
+					"409": { "$ref": "#/components/responses/Conflict" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		},
+		"/auth/setup-password": {
+			"post": {
+				"tags": ["Auth"],
+				"summary": "Set the first password for a staff-created hiker",
+				"description": "The frontend reads the token from the setup link fragment and submits it with the new password. A token expires after 24 hours and can be used once. No session is required.",
+				"requestBody": {
+					"required": true,
+					"content": { "application/json": { "schema": { "$ref": "#/components/schemas/SetupPasswordRequest" } } }
+				},
+				"responses": {
+					"200": {
+						"description": "Initial password set",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/Success" } } }
+					},
+					"400": { "$ref": "#/components/responses/BadRequest" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
+				}
+			}
+		},
+		"/auth/set-new-password": {
+			"post": {
+				"tags": ["Auth"],
+				"summary": "Set new password for a given account",
+				"requestBody": {
+					"required": true,
+					"content": { "application/json": { 
+						"schema": { "$ref": "#/components/schemas/SetNewPasswordRequest" } 
+						} }
+				},
+				"responses": {
+					"200": {
+						"description": "Credentials updated",
+						"content": { "application/json": { "schema":
+							{ "$ref": "#/components/schemas/Success" }
+						}
+					} },
+					"400": { "$ref": "#/components/responses/BadRequest" },
+					"409": { "$ref": "#/components/responses/Conflict" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
+				}
+			}
+		},
+		"/auth/forgot-password": {
+			"post": {
+				"tags": ["Auth"],
+				"summary": "Sends a recovery email to set new credentials",
+				"requestBody": {
+					"required": true,
+					"content": { "application/json": { 
+						"schema": { "$ref": "#/components/schemas/ForgotPasswordRequest" } 
+						} }
+				},
+				"responses": {
+					"200": {
+						"description": "Email sent",
+						"content": { "application/json": { "schema":
+							{ "$ref": "#/components/schemas/Success" }
+						}
+					} },
+					"400": { "$ref": "#/components/responses/BadRequest" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
+				}
+			}
+		},
+		"/auth/change-password": {
+			"post": {
+				"tags": ["Auth"],
+				"summary": "Change the password of the logged-in user",
+				"security": [{ "cookieAuth": [] }],
+				"requestBody": {
+					"required": true,
+					"content": { "application/json": { 
+						"schema": { "$ref": "#/components/schemas/ChangePasswordRequest"}
+					}}
+				},
+				"responses": {
+					"200": {
+						"description": "Password successfully changed",
+						"content": { "application/json": { "schema": {
+							"allOf": [
+								{ "$ref": "#/components/schemas/Success" },
+								{
+									"type": "object",
+									"properties": {
+										"data": { "nullable": true, "example": null }
+									}
+								}
+							]
+						}}}
+					},
+					"400": { "$ref": "#/components/responses/BadRequest" },
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"403": {
+						"description": "The current password is wrong",
+						"content": {
+							"application/json": {
+							"schema": { "$ref": "#/components/schemas/Error" }
+							}
+						}
+					},
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
+				}
+			}
+		},
+		"/users": {
+			"post": {
+				"tags": ["Users"],
+				"summary": "Create a new user",
+				"security": [{ "cookieAuth": [] }],
+				"requestBody": {
+					"required": true,
+					"content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateUserRequest" } } }
+				},
+				"responses": {
+					"201": {
+						"description": "Hiker created. The message reports whether the setup email was sent.",
+						"content": { "application/json": { "schema":
+						{ 
+							"allOf": [
+								{ "$ref": "#/components/schemas/Success" },
+								{
+									"type": "object",
+									"properties": {
+										"data": { "$ref": "#/components/schemas/User" }
+									}
+								}
+							]
+						} 
+						} }
+					},
+					"400": { "$ref": "#/components/responses/BadRequest" },
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"403": { "$ref": "#/components/responses/Forbidden" },
+					"409": { "$ref": "#/components/responses/Conflict" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
+				}
+			}
+		},
+		"/users/search": {
+			"get": {
+				"tags": ["Users"],
+				"summary": "Search hikers",
+				"description": "Requires an authenticated user with role EMPLOYEE or WARDEN. Searches hikers by full name, email, or phone number and returns matching profiles.",
+				"security": [{ "cookieAuth": [] }],
+				"parameters": [
+					{ "name": "value", "in": "query", "required": true, "schema": { "type": "string", "minLength": 1 }, "description": "Text to search for surrounding whitespace is ignored." }
+				],
+				"responses": {
+					"200": {
+						"description": "Matching hikers retrieved; an empty list is returned when there are no matches.",
+						"content": { "application/json": {
+							"schema": {
+								"allOf": [
+									{ "$ref": "#/components/schemas/Success" },
+									{
+										"type": "object",
+										"properties": {
+											"data": { "type": "array", "items": { "$ref": "#/components/schemas/User" } }
+										}
+									}
+								]
+							}
+						} }
+					},
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"403": { "$ref": "#/components/responses/Forbidden" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
+				}
+			}
+		},
+
 		"/timeslots": {
 			"get": {
 				"tags": ["TimeSlots"],
@@ -183,7 +368,8 @@
 							}
 						}
 					},
-					"400": { "$ref": "#/components/responses/BadRequest" }
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			},
 			"post": {
@@ -206,7 +392,7 @@
 				},
 				"responses": {
 					"201": {
-						"description": "TCreated time slot id",
+						"description": "Created time slot id",
 						"content": {
 							"application/json": {
 								"schema": {
@@ -215,7 +401,13 @@
 										{
 											"type": "object",
 											"properties": {
-												"data": { "type": "integer", "minimum": 1 }
+												"data": {
+													"type": "object",
+													"required": ["timeSlotId"],
+													"properties": {
+														"timeSlotId": { "type": "integer", "minimum": 1 }
+													}
+												}
 											}
 										}
 									]
@@ -225,7 +417,44 @@
 					},
 					"400": { "$ref": "#/components/responses/BadRequest" },
 					"401": { "$ref": "#/components/responses/Unauthorized" },
-					"403": { "$ref": "#/components/responses/Forbidden" }
+					"403": { "$ref": "#/components/responses/Forbidden" },
+					"404": { "$ref": "#/components/responses/NotFound" },
+					"409": { "$ref": "#/components/responses/Conflict" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
+				}
+			}
+		},
+		"/timeslots/availability":{
+			"get": {
+				"tags": ["TimeSlots"],
+				"summary": "Get a time slot by a given date, start time and party size",
+				"parameters": [
+					{ "name": "start", "in": "query", "required": true, "schema": { "type": "string", "format": "date-time" }, "description": "The start datetime (ISO 8601)"},
+					{ "name": "partySize", "in": "query", "required": true, "schema": { "type": "integer", "minimum": 1 }, "description": "The number of people to reserve seats"}
+				],
+				"responses": {
+					"200": {
+						"description": "The matching time slot",
+						"content": {
+							"application/json": {
+								"schema": {
+									"allOf": [
+										{ "$ref": "#/components/schemas/Success" },
+										{
+											"type": "object",
+											"properties": {
+												"data": { "$ref": "#/components/schemas/TimeSlotAvailable" }
+											}
+										}
+									]
+								}
+							}
+						}
+					},
+					"404": { "$ref": "#/components/responses/NotFound"},
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		},
@@ -286,8 +515,9 @@
 							}
 						}
 					},
-					"400": { "$ref": "#/components/responses/BadRequest" },
-					"404": { "$ref": "#/components/responses/NotFound" }
+					"404": { "$ref": "#/components/responses/NotFound" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		},
@@ -320,7 +550,9 @@
 					"400": { "$ref": "#/components/responses/BadRequest" },
 					"401": { "$ref": "#/components/responses/Unauthorized" },
 					"404": { "$ref": "#/components/responses/NotFound"},
-					"409": { "$ref": "#/components/responses/Conflict" }
+					"409": { "$ref": "#/components/responses/Conflict" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			},
 			"get": {
@@ -346,7 +578,100 @@
 							}
 						}
 					},
-					"401": { "$ref": "#/components/responses/Unauthorized" }
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
+				}
+			}
+		},
+		"/reservations/{id}": {
+			"get": {
+				"tags": ["Reservations"],
+				"summary": "Get details about one reservation",
+				"security": [{ "cookieAuth": [] }],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": {"type": "integer", "minimum": 1}, "description": "The reservation id" }
+				],
+				"responses": {
+					"200": {
+						"description": "Reservation retrieved",
+						"content": {
+							"application/json": {
+								"schema": {
+									"allOf": [
+										{ "$ref": "#/components/schemas/Success" },
+										{
+											"type": "object",
+											"properties": {
+												"data": { "$ref": "#/components/schemas/ReservationDetails" }
+											}
+										}
+									]
+								}
+							}
+						}
+					},
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"403": { "$ref": "#/components/responses/Forbidden" },
+					"404": { "$ref": "#/components/responses/NotFound" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
+				}
+			},
+			"put": {
+				"tags": ["Reservations"],
+				"summary": "Update a reservation",
+				"security": [{ "cookieAuth": [] }],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": {"type": "integer", "minimum": 1}, "description": "The reservation id" }
+				],
+				"requestBody": {
+					"required": true,
+					"content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateReservationRequest" } } }
+				},
+				"responses": {
+					"200": {
+						"description": "Reservation successfully updated",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/Success" }
+							}
+						}
+					},
+					"400": { "$ref": "#/components/responses/BadRequest" },
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"403": { "$ref": "#/components/responses/Forbidden" },
+					"404": { "$ref": "#/components/responses/NotFound" },
+					"409": { "$ref": "#/components/responses/Conflict" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
+				}
+			},
+			"delete": {
+				"tags": ["Reservations"],
+				"summary": "Cancel a table booking",
+				"security": [{ "cookieAuth": [] }],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 }, "description": "The reservation id" }
+				],
+				"responses": {
+					"200": {
+						"description": "Reservation cancelled and seats released",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/Success" },
+								"example": { "success": true, "data": null, "message": "Reservation successfully cancelled" }
+							}
+						}
+					},
+					"400": {
+						"description": "The time slot has already started",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+					},
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"403": { "$ref": "#/components/responses/Forbidden" },
+					"404": { "$ref": "#/components/responses/NotFound" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		},
@@ -424,7 +749,8 @@
 					"fullName": { "type": "string" },
 					"phoneNumber": { "type": "string" },
 					"notes": { "type": "string" },
-					"emergencyContact": { "type": "string" }
+					"emergencyContact": { "type": "string" },
+					"mustChangePassword": { "type": "boolean" }
 				}
 			},
 			"LoginRequest": {
@@ -442,7 +768,52 @@
 					"email": { "type": "string", "format": "email" },
 					"password": { "type": "string" },
 					"fullName": { "type": "string" },
-					"phone": { "type": "string" }
+					"phone": { "type": "string" },
+					"notes": { "type": "string" },
+					"emergencyContact": { "type": "string" }
+				}
+			},
+			"SetupPasswordRequest": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["token", "password"],
+				"properties": {
+					"token": { "type": "string", "pattern": "^[0-9a-f]{64}$", "writeOnly": true },
+					"password": { "type": "string", "minLength": 8, "maxLength": 32, "pattern": "\\S", "writeOnly": true }
+				}
+			},
+			"SetNewPasswordRequest": {
+				"type": "object",
+				"required": ["token", "password"],
+				"properties": {
+					"token": {"type": "string"},
+					"password": {"type": "string"}
+				}
+			},
+			"ForgotPasswordRequest": {
+				"type": "object",
+				"required": ["email"],
+				"properties": {
+					"email": {"type": "string", "format": "email"}
+				}
+			},
+			"ChangePasswordRequest": {
+				"type": "object",
+				"required": ["currentPassword", "newPassword"],
+				"properties": {
+					"currentPassword": { "type": "string" },
+					"newPassword": { "type": "string", "description": "Must be different from currentPassword"}
+				}
+			},
+			"CreateUserRequest": {
+				"type": "object",
+				"required": ["email", "fullName", "phone"],
+				"properties": {
+					"email": { "type": "string", "format": "email" },
+					"fullName": { "type": "string" },
+					"phone": { "type": "string" },
+					"notes": { "type": "string" },
+					"emergencyContact": { "type": "string" }
 				}
 			},
 			"Table": {
@@ -510,15 +881,18 @@
 			},
 			"CreateReservationRequest": {
 				"type": "object",
-				"required": ["timeSlotId", "partySize", "dietaryRequirements"],
+				"required": ["timeSlotId", "partySize", "dietaryRequirements", "userId"],
 				"properties": {
+					"userId": {"type": "integer", "minimum": 1},
 					"timeSlotId": { "type": "integer", "minimum": 1 },
 					"partySize": { "type": "integer", "minimum": 1 },
 					"dietaryRequirements": {
 						"type": "array",
 						"description": "Allergies and dietary needs for the party. Use an empty array when there are none.",
 						"items": { "$ref": "#/components/schemas/DietaryRequirement" }
-					}
+					},
+					"tmpHikerName": { "type": "string" },
+					"tmpHikerPhone": { "type": "string" }
 				}
 			},
 			"DietaryRequirement": {
@@ -531,12 +905,13 @@
 			},
 			"Reservation": {
 				"type": "object",
-				"required": ["reservId", "timeSlotId", "userId", "startDateTime", "endDateTime", "partySize", "dietaryRequirements"],
+				"required": ["reservId", "timeSlotId", "userId", "startDateTime", "endDateTime", "partySize", "dietaryRequirements", "cancelledAt"],
 				"properties": {
 					"reservId": { "type": "integer", "minimum": 1 },
 					"timeSlotId": { "type": "integer" },
 					"userId": { "type": "integer", "minimum": 1 },
 					"startDateTime": { "type": "string", "format": "date-time" },
+					"cancelledAt": { "$ref": "#/components/schemas/CancellationTime" },
 					"endDateTime": { "type": "string", "format": "date-time", "description": "Must be after startDateTime" },
 					"partySize": { "type": "integer" },
 					"dietaryRequirements": {
@@ -548,11 +923,12 @@
 			},
 			"ReservationDetails": {
 				"type": "object",
-				"required": ["reservId", "timeSlotId", "startDateTime", "endDateTime", "partySize", "dietaryRequirements", "tableAssigements"],
+				"required": ["reservId", "timeSlotId", "startDateTime", "endDateTime", "partySize", "dietaryRequirements", "tableAssignments", "cancelledAt"],
 				"properties": {
 					"reservId": { "type": "integer", "minimum": 1 },
 					"timeSlotId": { "type": "integer" },
 					"startDateTime": { "type": "string", "format": "date-time" },
+					"cancelledAt": { "$ref": "#/components/schemas/CancellationTime" },
 					"endDateTime": { "type": "string", "format": "date-time", "description": "Must be after startDateTime" },
 					"partySize": { "type": "integer" },
 					"dietaryRequirements": {
@@ -562,10 +938,16 @@
 					},
 					"tableAssignments": {
 						"type": "array",
-						"description": "Distribution of people across tables",
+						"description": "Current seat assignments. Empty for a cancelled reservation.",
 						"items": { "$ref": "#/components/schemas/TableAssignment" }
 					}
 				}
+			},
+			"CancellationTime": {
+				"type": "string",
+				"format": "date-time",
+				"nullable": true,
+				"description": "UTC time of cancellation, or null while the booking is active."
 			},
 			"ReservationsList": {
 				"type": "array",
@@ -593,39 +975,55 @@
 		},
 		"responses": {
 			"BadRequest": {
-				"description": "Validation error",
-				"content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+				"description": "Bad request",
+				"content": {
+					"application/json": {
+						"schema": { "$ref": "#/components/schemas/Error" }
+					}
+				}
 			},
 			"Unauthorized": {
 				"description": "Not authenticated",
-				"content": { "application/json": {
-					"schema": {
-					"allOf": [
-						{ "$ref": "#/components/schemas/Error" },
-						{
-							"type": "object",
-							"properties": {
-								"message": { "enum": ["Not Authenticated!"] }
-							}
-						}
-						]
+				"content": {
+					"application/json": {
+						"schema": { "$ref": "#/components/schemas/Error" }
 					}
 				}
-			}
 			},
 			"Forbidden": {
 				"description": "Not authorized",
-				"content": { "application/json": {
-					"schema": { "$ref": "#/components/schemas/Error" }
+				"content": {
+					"application/json": {
+						"schema": { "$ref": "#/components/schemas/Error" }
+					}
 				}
-			}
 			},
 			"NotFound": {
 				"description": "Not found",
-				"content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+				"content": {
+					"application/json": { 
+						"schema": { "$ref": "#/components/schemas/Error" }
+					}
+				}
 			},
 			"Conflict": {
 				"description": "Conflict",
+				"content": {
+					"application/json": {
+						"schema": { "$ref": "#/components/schemas/Error" }
+					}
+				}
+			},
+			"UnprocessableEntity": {
+				"description": "Unprocessable entity",
+				"content": {
+					"application/json": {
+						"schema": { "$ref": "#/components/schemas/Error" }
+					}
+				}
+			},
+			"InternalServerError": {
+				"description": "Internal server error",
 				"content": {
 					"application/json": {
 						"schema": { "$ref": "#/components/schemas/Error" }

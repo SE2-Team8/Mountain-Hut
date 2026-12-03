@@ -9,7 +9,17 @@ import session from "express-session";
 import passportConfig from "./config/passportConfig.js";
 
 const app = express();
+app.disable("x-powered-by");
 const port = 3001;
+
+const clientDist = process.env.CLIENT_DIST || path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../client/dist"
+  );
+
+if (process.env.NODE_ENV === "production") {
+  app.use(express.static(clientDist));
+}
 
 app.use(session({
   secret: process.env.SESSION_SECRET,
@@ -23,12 +33,6 @@ app.use('/api', router);
 app.use(exceptionHandler);
 
 if (process.env.NODE_ENV === "production") {
-  const clientDist = process.env.CLIENT_DIST || path.resolve(
-    path.dirname(fileURLToPath(import.meta.url)),
-    "../client/dist"
-  );
-
-  app.use(express.static(clientDist));
   app.use((request, response, next) => {
     if (
       request.method !== "GET" ||

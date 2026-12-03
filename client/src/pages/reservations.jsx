@@ -79,6 +79,7 @@ function PageMyReservations() {
         <ul className="grid gap-3" aria-label="Your reservations">
           {reservations.map((reservation) => {
             const dateTime = formatDateTime(reservation.startDateTime);
+            const isCancelled = Boolean(reservation.cancelledAt);
 
             return (
               <li key={reservation.reservId}>
@@ -91,7 +92,16 @@ function PageMyReservations() {
                   <Card className="transition-colors group-hover:bg-muted/40 group-focus-visible:ring-2 group-focus-visible:ring-ring">
                     <CardContent className="flex items-center justify-between gap-4">
                       <div className="min-w-0 space-y-1">
-                        <p className="font-medium">Reservation #{reservation.reservId}</p>
+                        <div className="flex items-center gap-2">
+                          <p className={`font-medium ${isCancelled ? "line-through" : ""}`}>
+                            Reservation #{reservation.reservId}
+                          </p>
+                          {isCancelled && (
+                            <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+                              Cancelled
+                            </span>
+                          )}
+                        </div>
                         <p className="text-sm text-muted-foreground">{dateTime}</p>
                       </div>
                       <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />

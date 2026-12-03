@@ -33,7 +33,8 @@ const timeSlotController = {
         const { startDateTime, endDateTime, tables, copyFromTimeSlotId } = req.body;
         const from = new Date(startDateTime);
         const to = new Date(endDateTime);
-
+        if ((tables!==undefined) && (copyFromTimeSlotId !==undefined)) 
+            return responseError(res, null, "Only one choice allowed", 422);
         if (from.getTime() < Date.now())
             return responseError(res, null, "A time slot cannot start in the past", 400);
 

@@ -6,16 +6,21 @@ import app from "../../index.js";
 import db from "../../config/db.js";
 import {
 	initSchema, resetDb, loginAsRole, getUserId, getTimeSlotId, getReservations, getAssignments, getFreeSeats,
-	expectSeatsConsistent, freezeTime, muteConsoleError, expectEnvelope, USERS, SLOTS,
+	expectSeatsConsistent, freezeTime, muteConsoleError, expectEnvelope, SLOTS, EMPLOYEE_USER, WARDEN_USER, HIKER_USER_1, HIKER_USER_2
 } from "../helpers/helpers.js";
 
 const [S1, S2] = SLOTS;
 const NOW = "2027-03-09T12:30:00Z";
 const HOUR = 3600e3;
-
+ 
 let slot1, slot2;
-const book = (agent, timeSlotId, partySize) => agent.post("/api/reservations").send(
-	{ timeSlotId: timeSlotId, partySize: partySize, dietaryRequirements: [] });
+async function book(agent, timeSlotId, partySize) {
+	const meRes = (await agent.get("/api/auth/me"));
+	const userId = meRes.status === 401
+		? await getUserId(HIKER_USER_1.email)
+		: meRes.body.data.userId;
+	return agent.post("/api/reservations").send({ userId, timeSlotId, partySize, dietaryRequirements: [] });
+}
 
 beforeAll(initSchema);
 beforeEach(async () => {
@@ -63,22 +68,25 @@ describe("POST /api/reservations - input validation", () => {
 	});
 
 	it.each([
-		["an empty body", {}],
-		["missing timeSlotId", { partySize: 1, dietaryRequirements: [] }],
-		["missing partySize", { timeSlotId: 1, dietaryRequirements: [] }],
-		["missing dietaryRequirements", { timeSlotId: 1, partySize: 1 }],
-	])("400 for %s: the body must have exactly 3 fields", async (_label, body) => {
+		["the body is empty", () => ({})],
+		["userId is missing", () => ({ timeSlotId: slot1, partySize: 1, dietaryRequirements: [] })],
+		["timeSlotId is missing", (me) => ({ userId: me, partySize: 1, dietaryRequirements: [] })],
+		["partySize is missing", (me) => ({ userId: me, timeSlotId: 1, dietaryRequirements: [] })],
+		["dietaryRequirements is missing", (me) => ({ userId: me, timeSlotId: 1, partySize: 1 })],
+	])("422 when %s, and nothing is booked", async (_label, makeBody) => {
 		const agent = await loginAsRole("hiker");
-		const res = await agent.post("/api/reservations").send(body);
+		const me = (await agent.get("/api/auth/me")).body.data.userId;
 
-		expect(res.status).toBe(400);
+		const res = await agent.post("/api/reservations").send(makeBody(me));
+
+		expect(res.status).toBe(422);
 		expectEnvelope(res, false);
 		await expectNothingBooked();
 	});
 
-	it("nobody can book on behalf of another user: a userId in the body is refused", async () => {
+	it("a hiker cannot book on behalf of another user", async () => {
 		const agent = await loginAsRole("hiker");
-		const otherUser = await getUserId(USERS.hiker2.email);
+		const otherUser = await getUserId(HIKER_USER_2.email);
 		const res = await agent.post("/api/reservations").send(
 			{ timeSlotId: slot1, partySize: 2, userId: otherUser, dietaryRequirements: [] });
 
@@ -104,8 +112,9 @@ describe("POST /api/reservations - success", () => {
 		expect(res.status).toBe(201);
 		expectEnvelope(res, true);
 		expect(await getReservations()).toEqual([
-			{ reservId: res.body.data, userId: await getUserId(USERS.hiker.email), timeSlotId: slot1, 
-				partySize: 4, dietaryRequirements: "[]",  },
+			{ reservId: res.body.data, userId: await getUserId(HIKER_USER_1.email), timeSlotId: slot1, 
+				partySize: 4, dietaryRequirements: "[]", temporaryHikerName: null, temporaryHikerPhone: null,
+				cancelledAt: null },
 		]);
 	});
 
@@ -160,7 +169,7 @@ describe("POST /api/reservations - success", () => {
 	it("a user can book right after registering (the automatic login works)", async () => {
 		const agent = request.agent(app);
 		await agent.post("/api/auth/register").send({
-			email: "new.hiker@example.com", password: "s3cret!", fullName: "New Hiker",
+			email: "new.hiker@example.com", password: "s3cret!!", fullName: "New Hiker",
 			phone: "+39 333 1112222", notes: "n", emergencyContact: "e",
 		}).expect(201);
 
@@ -169,10 +178,89 @@ describe("POST /api/reservations - success", () => {
 	});
 });
 
+describe("POST /api/reservations - employee bookings", () => {
+	const reserveFor = (agent, fields) => agent.post("/api/reservations").send({
+		timeSlotId: slot1, partySize: 2, dietaryRequirements: [], ...fields,
+	});
+
+	it("creates a hiker, finds them, and books before they have set a password", async () => {
+		freezeTime(S1.start - HOUR);
+		const employee = await loginAsRole("employee");
+		const profile = {
+			fullName: "Lee Smith", email: "lee@example.com", phone: "+39 333 1112222",
+			notes: null, emergencyContact: null,
+		};
+		const created = await employee.post("/api/users").send(profile).expect(201);
+		const { userId } = created.body.data;
+		expect(created.body.data.mustChangePassword).toBe(true);
+		const found = await employee.get("/api/users/search").query({ value: profile.email }).expect(200);
+		expect(found.body.data).toMatchObject([{ userId }]);
+		sendMail.mockClear();
+
+		const booking = await reserveFor(employee, { userId: found.body.data[0].userId }).expect(201);
+		expect(await getReservations()).toEqual([{
+			reservId: booking.body.data, userId, timeSlotId: slot1, partySize: 2,
+			dietaryRequirements: "[]", temporaryHikerName: null, temporaryHikerPhone: null, cancelledAt: null
+		}]);
+		expect(await getFreeSeats(slot1)).toBe(S1.totalSeats - 2);
+		await expectSeatsConsistent(slot1);
+		expect(sendMail).toHaveBeenCalledTimes(1);
+		expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({ to: profile.email }));
+	});
+
+	it("keeps separate temporary bookings for the same employee and slot without creating accounts", async () => {
+		const employee = await loginAsRole("employee");
+		const userId = EMPLOYEE_USER.userId;
+		const first = await reserveFor(employee, { userId, tmpHikerName: "River Guest" }).expect(201);
+		const second = await reserveFor(employee, {
+			userId, tmpHikerName: "  Trail Guest  ", tmpHikerPhone: "+393331234567",
+		}).expect(201);
+
+		expect(await getReservations()).toMatchObject([
+			{ reservId: first.body.data, userId, temporaryHikerName: "River Guest", temporaryHikerPhone: null },
+			{ reservId: second.body.data, userId, temporaryHikerName: "Trail Guest", temporaryHikerPhone: "+393331234567" },
+		]);
+		const guests = await employee.get("/api/users/search").query({ value: "Guest" }).expect(200);
+		expect(guests.body.data).toEqual([]);
+		expect(await getFreeSeats(slot1)).toBe(S1.totalSeats - 4);
+		await expectSeatsConsistent(slot1);
+		expect(sendMail).not.toHaveBeenCalled();
+	});
+
+	it("rejects an employee booking when the selected hiker already booked the slot", async () => {
+		const hiker = await loginAsRole("hiker");
+		const first = await book(hiker, slot1, 3);
+		expect(first.status).toBe(201);
+		sendMail.mockClear();
+		const employee = await loginAsRole("employee");
+		await reserveFor(employee, { userId: HIKER_USER_1.userId }).expect(409);
+		expect(await getReservations()).toMatchObject([{ reservId: first.body.data, partySize: 3 }]);
+		expect(await getFreeSeats(slot1)).toBe(S1.totalSeats - 3);
+		await expectSeatsConsistent(slot1);
+		expect(sendMail).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		["a registered and a temporary hiker together", { userId: HIKER_USER_1.userId, tmpHikerName: "Lee" }, 400],
+		["a phone without a name", { userId: EMPLOYEE_USER.userId, tmpHikerPhone: "+393331234567" }, 400],
+		["no hiker selected", { userId: EMPLOYEE_USER.userId }, 400],
+		["a temporary booking under another staff account", { userId: WARDEN_USER.userId, tmpHikerName: "Lee" }, 400],
+		["a blank temporary name", { userId: EMPLOYEE_USER.userId, tmpHikerName: "   " }, 422],
+		["an unknown hiker", { userId: 9999 }, 404],
+		["a temporary party exceeding capacity", { userId: EMPLOYEE_USER.userId, tmpHikerName: "Lee", partySize: S1.totalSeats + 1 }, 400],
+	])("rejects %s without reserving seats or emailing anyone", async (_, fields, status) => {
+		const employee = await loginAsRole("employee");
+		const res = await reserveFor(employee, fields).expect(status);
+		expectEnvelope(res, false);
+		await expectNothingBooked();
+		expect(sendMail).not.toHaveBeenCalled();
+	});
+});
+
 describe("POST /api/reservations - one reservation per user per slot", () => {
 	it("409 on the second booking of the same slot, and nothing else changes", async () => {
 		const agent = await loginAsRole("hiker");
-		await book(agent, slot1, 2).expect(201);
+		expect((await book(agent, slot1, 2)).status).toBe(201);
 		const res = await book(agent, slot1, 3);
 		expect(res.status).toBe(409);
 		expectEnvelope(res, false);
@@ -228,12 +316,12 @@ describe("POST /api/reservations - email notification", () => {
 		const mailPayload = sendMail.mock.calls[0][0];
 
 		expect(mailPayload).toMatchObject({
-			to: USERS.hiker.email, // "funnyhiker.82@gmail.com"
+			to: HIKER_USER_1.email, // "funnyhiker.82@gmail.com"
 			subject: "Reservation Confirmation",
 			text: expect.stringContaining("confirmed"),
 		});
 
-		expect(mailPayload.html).toContain(USERS.hiker.fullName); // "Paola Bianchi"
+		expect(mailPayload.html).toContain(HIKER_USER_1.fullName); // "Paola Bianchi"
 		expect(mailPayload.html).toContain(`<strong>Party size:</strong> ${partySize}`);
 		
 		expect(mailPayload.html).toContain(`<strong>Reservation number:</strong> ${res.body.data}`);

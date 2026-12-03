@@ -16,7 +16,12 @@ function createDBTables() {
 		email TEXT UNIQUE NOT NULL,
 		phoneNumber TEXT NOT NULL,
 		notes TEXT,
-		emergencyContact TEXT
+		emergencyContact TEXT,
+		mustChangePassword INTEGER NOT NULL DEFAULT 0 CHECK (mustChangePassword IN (0, 1)),
+		passwordSetupTokenHash TEXT UNIQUE,
+		passwordSetupExpiresAt INTEGER,
+		passwordResetTokenHash TEXT UNIQUE,
+		passwordResetExpiresAt INTEGER
 	)`,
 	`CREATE TABLE IF NOT EXISTS timeSlots (
 		timeSlotId INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -29,6 +34,9 @@ function createDBTables() {
 		timeSlotId INTEGER NOT NULL,
 		partySize INTEGER NOT NULL,
 		dietaryRequirements TEXT NOT NULL,
+		temporaryHikerName TEXT,
+		temporaryHikerPhone TEXT,
+		cancelledAt TEXT,
 		FOREIGN KEY (userId) REFERENCES users(userId),
 		FOREIGN KEY (timeSlotId) REFERENCES timeSlots(timeSlotId)
 	)`,

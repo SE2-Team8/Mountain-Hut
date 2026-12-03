@@ -9,10 +9,15 @@ import PageMyReservations from "@/pages/reservations";
 import PageCapacity from "@/pages/capacity";
 import PageAvailability from "@/pages/availability";
 import PageSignUp from "@/pages/signup";
+import PageSetupPassword from "@/pages/setupPassword";
 import useUserStore from "@/store/user";
 import { createBrowserRouter } from "react-router";
 import auth from "@/middlewares/auth";
 import PageInspectReservation from "@/pages/inspectReservation";
+import PageBookForHiker from "@/pages/bookForHiker";
+import PageCreateHiker from "@/pages/createHiker";
+import PageForgotPassword from "@/pages/forgotPassword";
+import PageChangePassword from "@/pages/changePassword";
 
 const router = createBrowserRouter([
     {
@@ -52,8 +57,18 @@ const router = createBrowserRouter([
                 middleware: [auth],
             },
             {
+                path: 'reservations/book-for-hiker',
+                Component: PageBookForHiker,
+                middleware: [auth],
+            },
+            {
                 path: 'capacity',
                 Component: PageCapacity,
+                middleware: [auth],
+            },
+            {
+                path: 'hikers/new',
+                Component: PageCreateHiker,
                 middleware: [auth],
             },
         ]
@@ -62,6 +77,11 @@ const router = createBrowserRouter([
     {
         Component: LayoutAuth,
         children: [
+			{
+                path: 'auth/change-password',
+                Component: PageChangePassword,
+				middleware: [auth]
+            },
             {
                 path: 'auth/login',
                 Component: PageLogin
@@ -69,6 +89,18 @@ const router = createBrowserRouter([
             {
                 path: 'auth/signup',
                 Component: PageSignUp
+            },
+            {
+                path: 'auth/setup-password',
+                Component: () => <PageSetupPassword mode="setup"/>
+            },
+            {
+                path: 'auth/reset-password',
+                Component: () => <PageSetupPassword mode="reset"/>
+            },
+			{
+                path: 'auth/forgot-password',
+                Component: PageForgotPassword
             }
         ]
     },

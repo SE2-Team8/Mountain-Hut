@@ -12,8 +12,16 @@ import {
 import { Button } from "@/components/ui/button";
 import useUserStore from '@/store/user';
 import { Dialog } from 'radix-ui';
-import { LogIn, LogOut, Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { CircleUserRound, KeyRound, LogIn, LogOut, Menu, X } from 'lucide-react';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const ROLE_LABELS = { HIKER: "Hiker", EMPLOYEE: "Employee", WARDEN: "Warden" };
 
@@ -35,17 +43,29 @@ function Navbar() {
 
     const links = [
         { to: "/", label: "Home", end: true },
-        { to: "/availability", label: "Availability" },
-        ...(user ? [{ to: "/reservations", label: "My Reservations" }] : []),
+        ...(!isStaff ? [{ to: "/availability", label: "Availability" }] : []),
+        ...(user && !isStaff ? [{ to: "/reservations/new", label: "Book a table" }] : []),
+        ...(user && !isStaff ? [{ to: "/reservations", label: "My Reservations" }] : []),
         ...(isStaff ? [{ to: "/capacity", label: "Define capacity" }] : []),
+        ...(isStaff ? [{ to: "/reservations/book-for-hiker", label: "Book for a hiker"}] : []),
+        ...(isStaff ? [{ to: "/hikers/new", label: "New hiker"}] : []),
     ];
 
     async function handleLogout() {
         await api.auth.logout();
         setUser(null)
         setMobileMenuOpen(false);
-        navigate('/')
+        navigate('/');
     }
+
+	async function handleChangePassword() {
+		setMobileMenuOpen(false);
+		navigate("/auth/change-password");
+	}
+
+	// const HIDE_USER_MENU_PATHS = ['/login', '/signup'];
+	const HIDE_USER_MENU_PATHS = ['/login'];
+	const showGuestMenu = !user && !HIDE_USER_MENU_PATHS.some((p) => location.pathname.includes(p));
 
     return (
         <Dialog.Root open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
@@ -69,26 +89,60 @@ function Navbar() {
                             ))}
                         </NavigationMenuList>
                     </NavigationMenu>
+                   {/*  */}
+					<div className="hidden items-center justify-self-end gap-3 md:flex">
+						{user && (
+							<div className="hidden text-right leading-tight lg:block">
+								<p className="text-sm font-medium">{user.fullName}</p>
+								<p className="text-xs text-muted-foreground">{ROLE_LABELS[user.role] ?? user.role}</p>
+							</div>
+						)}
 
-                    <div className="hidden items-center justify-self-end gap-3 md:flex">
-                        {user ? (
-                            <>
-                                <div className="hidden text-right leading-tight lg:block">
-                                    <p className="text-sm font-medium">{user.fullName}</p>
-                                    <p className="text-xs text-muted-foreground">{ROLE_LABELS[user.role] ?? user.role}</p>
-                                </div>
-                                <Button size="sm" variant="outline" onClick={handleLogout}>
-                                    <LogOut />Logout
-                                </Button>
-                            </>
-                        ) : (
-                            location.pathname !== '/auth/login' && (
-                                <Button size="sm" asChild>
-                                    <Link to="/auth/login" viewTransition><LogIn />Login</Link>
-                                </Button>
-                            )
-                        )}
-                    </div>
+						{(user || showGuestMenu) && (
+							<DropdownMenu>
+								<DropdownMenuTrigger asChild>
+									<Button
+										variant="ghost"
+										size="icon-lg"
+										aria-label={user ? "Open user menu" : "Open login menu"}
+									>
+										<CircleUserRound className="!h-6 !w-6" aria-hidden="true" />
+									</Button>
+								</DropdownMenuTrigger>
+								<DropdownMenuContent align="end" className="w-56">
+									{user ? (
+										<>
+											{/* <DropdownMenuLabel>
+												<p className="text-sm font-medium">{user.fullName}</p>
+												<p className="text-xs font-normal text-muted-foreground">
+													{ROLE_LABELS[user.role] ?? user.role}
+												</p>
+											</DropdownMenuLabel>
+											<DropdownMenuSeparator /> */}
+											<DropdownMenuItem onSelect={handleChangePassword}>
+												<KeyRound className="mr-2 h-4 w-4" />
+												Change credentials
+											</DropdownMenuItem>
+											<DropdownMenuItem onSelect={handleLogout}>
+												<LogOut className="mr-2 h-4 w-4" />
+												Logout
+											</DropdownMenuItem>
+										</>
+									) : (
+										<DropdownMenuItem asChild>
+											<Link
+												to={`/auth/login?returnTo=${encodeURIComponent(location.pathname)}`}
+												viewTransition
+											>
+												<LogIn className="mr-2 h-4 w-4" />
+												Login
+											</Link>
+										</DropdownMenuItem>
+									)}
+								</DropdownMenuContent>
+							</DropdownMenu>
+						)}
+					</div>
 
                     <Dialog.Trigger asChild>
                         <Button
@@ -143,20 +197,40 @@ function Navbar() {
                     </nav>
 
                     <div className="mt-auto border-t pt-4">
-                        {user ? (
-                            <Button className="w-full justify-start" variant="outline" onClick={handleLogout}>
-                                <LogOut />Logout
-                            </Button>
-                        ) : (
-                            location.pathname !== '/auth/login' && (
-                                <Button className="w-full justify-start" asChild>
-                                    <Link to="/auth/login" viewTransition onClick={() => setMobileMenuOpen(false)}>
-                                        <LogIn />Login
-                                    </Link>
-                                </Button>
-                            )
-                        )}
-                    </div>
+					{user ? (
+						<div className="flex flex-col gap-2">
+							<Button
+								className="w-full justify-start"
+								variant="ghost"
+								onClick={handleChangePassword}
+							>
+								<KeyRound className="mr-2 h-4 w-4" />
+								Change credentials
+							</Button>
+							<Button
+								className="w-full justify-start"
+								variant="ghost"
+								onClick={handleLogout}
+							>
+								<LogOut className="mr-2 h-4 w-4" />
+								Logout
+							</Button>
+						</div>
+					) : (
+						location.pathname !== '/auth/login' && (
+							<Button className="w-full justify-start" asChild>
+								<Link
+									to="/auth/login"
+									viewTransition
+									onClick={() => setMobileMenuOpen(false)}
+								>
+									<LogIn className="mr-2 h-4 w-4" />
+									Login
+								</Link>
+							</Button>
+						)
+					)}
+</div>
                 </Dialog.Content>
             </Dialog.Portal>
         </Dialog.Root>

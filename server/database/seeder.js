@@ -1,13 +1,13 @@
 import { table } from "console";
 import db from "../config/db.js";
-import crypto from "crypto";
-import { PWD_HASH_LEN, SALT_LEN } from "../repositories/userRepository.js";
+import { hashPassword } from "../repositories/userRepository.js";
 import { dateToStringISO } from "../utils/dateTimeFormatter.js";
+import { createReservation } from "../repositories/reservationRepository.js";
 
 // user seeding
 const users = [
     {
-		password: 'strong_password',
+		password: process.env.SEED_USER_PWD,
 		role: 'WARDEN',
 		fullName: 'Marco Verdi',
 		email: 'marco.verdi@gmail.com',
@@ -16,7 +16,7 @@ const users = [
 		emergencyContact: null
 	},
 	{
-		password: 'weak_password',
+		password: process.env.SEED_USER_PWD,
 		role: 'EMPLOYEE',
 		fullName: 'Luigi Rossi',
 		email: 'luigi.rossi@libero.it',
@@ -25,16 +25,7 @@ const users = [
 		emergencyContact: null
 	},
 	{
-		password: 'iLoveHuts',
-		role: 'HIKER',
-		fullName: 'Mario Rossi',
-		email: 'r0ssi.mari0.se2.1998@gmail.com',
-		phoneNumber: '+39 9876543210',
-		notes: 'registered mountain guide',
-		emergencyContact: '+39 8765432109'
-	},
-	{
-		password: 'libellula',
+		password: process.env.SEED_USER_PWD,
 		role: 'HIKER',
 		fullName: 'Giovanni Muciaccia',
 		email: 'gio.ilMucia@gmail.com',
@@ -42,23 +33,28 @@ const users = [
 		notes: null,
 		emergencyContact: '+39 9876543210'
 	},
+	// {
+	// 	password: process.env.SEED_USER_PWD,
+	// 	role: 'HIKER',
+	// 	fullName: 'Mario Rossi',
+	// 	email: 'r0ssi.mari0.se2.1998@gmail.com',
+	// 	phoneNumber: '+39 9876543210',
+	// 	notes: 'registered mountain guide',
+	// 	emergencyContact: '+39 8765432109'
+	// },
 ];
 
-// TODO: use repo constants for salt and hash lengths
-users.forEach((user) => {
-    user.salt = crypto.randomBytes(SALT_LEN).toString('hex');
-    user.hashedPassword = crypto.scryptSync(user.password, user.salt, PWD_HASH_LEN).toString('hex');
-});
 
 db.serialize(() => {
     users.forEach((user) => {
+		const { salt, hash } = hashPassword(user.password);
         db.run(
             `INSERT INTO users 
 			(passwordHash, passwordSalt, role, fullName, email, phoneNumber, notes, emergencyContact)
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
             [
-				user.hashedPassword,
-				user.salt,
+				hash,
+				salt,
 				user.role,
 				user.fullName,
 				user.email,
@@ -91,6 +87,16 @@ const slots = [
 		// March 11, 2027, UTC 12:00:00 -> 14:00:00
 		startDateTime: new Date(Date.UTC(2027, 2, 11, 12, 0, 0)), 
 		endDateTime: new Date(Date.UTC(2027, 2, 11, 14, 0, 0))
+	},
+	{
+		// March 12, 2027, UTC 12:00:00 -> 14:00:00
+		startDateTime: new Date(Date.UTC(2027, 2, 12, 12, 0, 0)), 
+		endDateTime: new Date(Date.UTC(2027, 2, 12, 14, 0, 0))
+	},
+	{
+		// March 12, 2027, UTC 19:00:00 -> 21:00:00
+		startDateTime: new Date(Date.UTC(2027, 2, 12, 19, 0, 0)), 
+		endDateTime: new Date(Date.UTC(2027, 2, 12, 21, 0, 0))
 	},
 ];
 
@@ -177,6 +183,14 @@ const slotsTableSets = [
 		slotId: 3,
 		listIndex: 1
 	},
+	{
+		slotId: 4,
+		listIndex: 0
+	},
+	{
+		slotId: 5,
+		listIndex: 1
+	},
 ]
 
 db.serialize(() => {
@@ -198,6 +212,55 @@ db.serialize(() => {
     });
 });
 
-// TODO: reservations seeding (?)
+// reservations seeding
+
+const reservations = [
+	{
+		userId: 1,
+		timeSlotId: 1,
+		partySize: 2,
+		dietaryRequirements: [],
+		tmpHikerName: "GianFranco DelMonte",
+		tmpHikerPhone: null
+	},
+	{
+		userId: 3,
+		timeSlotId: 2,
+		partySize: 6,
+		dietaryRequirements: [
+			{ allergies: true, description: "1 No nuts" },
+			{ allergies: false, description: "1 Vegetarian" },
+		],
+		tmpHikerName: null,
+		tmpHikerPhone: null
+	}
+];
+
+// db.serialize(() => {
+// 	// for each slot-tableList assignment, load the list on the db
+//     reservations.forEach(({userId, timeSlotId, partySize, dietaryRequirements, tmpHikerName, tmpHikerPhone}) => {
+// 		// for each table in the list, load it on the db
+// 		tableLists[listIndex].forEach((table) => {
+// 			db.run(
+//             `INSERT INTO reservations (userId, timeSlotId, partySize, dietaryRequirements, temporaryHikerName, temporaryHikerPhone)
+// 			 VALUES (?, ?, ?, ?, ?, ?)`,
+//             [
+// 				table.number,
+// 				table.totalSeats,
+// 				table.totalSeats,
+// 				slotId
+// 			]
+//         );
+
+// 		// table assignments update....
+		
+// 		})
+//     });
+// });
+
+for (const { userId, timeSlotId, partySize, dietaryRequirements, tmpHikerName, tmpHikerPhone } of reservations) {
+  await createReservation(userId, timeSlotId, partySize, dietaryRequirements, tmpHikerName, tmpHikerPhone);
+}
+
 
 db.close();

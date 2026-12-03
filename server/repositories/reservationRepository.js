@@ -1,47 +1,57 @@
 import { stringISOToDate } from "../utils/dateTimeFormatter.js";
 import { queryAll, queryGet, queryRun, withTransaction } from "../utils/query.js";
 
-function Reservation(reservId, timeSlotId, userId, partySize, dietaryRequirements, startDateTime = null, endDateTime = null, tableAssignments = null) {
+function Reservation(reservId, timeSlotId, userId, partySize, dietaryRequirements, startDateTime = null, endDateTime = null, tableAssignments = null, cancelledAt = null) {
 	this.reservId = reservId;
 	this.timeSlotId = timeSlotId;
 	this.userId = userId;
 	this.partySize = partySize;
 	this.dietaryRequirements = dietaryRequirements;
+	this.cancelledAt = cancelledAt;
 	if (startDateTime) this.startDateTime = startDateTime;
 	if (endDateTime) this.endDateTime = endDateTime;
 	if (tableAssignments) this.tableAssignments = tableAssignments;	// [{ tableId, tableNumber, occupiedSeats }]
+}
+
+function reservationFromRow(row, assignments = null) {
+	return new Reservation(
+		row.reservId, row.timeSlotId, row.userId, row.partySize, JSON.parse(row.dietaryRequirements),
+		stringISOToDate(row.startDateTime), stringISOToDate(row.endDateTime), assignments, row.cancelledAt
+	);
 }
 
 // returns the reservation with the given id, or null if not found:
 // { reservId, userId, timeSlotId, partySize, dietaryRequirements, startDateTime, endDateTime,
 // 		tablesAssignments: [{ tableId, tableNumber, occupiedSeats }] (sorted by table number) }
 async function getReservationById(reservId) {
-	const row = await queryGet(
-		`SELECT reservations.*, timeSlots.startDateTime, timeSlots.endDateTime 
-		FROM reservations JOIN timeSlots ON reservations.timeSlotId = timeSlots.timeSlotId
-		WHERE reservations.reservId = ?`, [reservId]
+	const rows = await queryAll(
+		`SELECT r.*, s.startDateTime, s.endDateTime, t.tableId, t.tableNumber, a.occupiedSeats
+		FROM reservations r
+		JOIN timeSlots s ON s.timeSlotId = r.timeSlotId
+		LEFT JOIN tableAssignments a ON a.reservId = r.reservId
+		LEFT JOIN tables t ON t.tableId = a.tableId
+		WHERE r.reservId = ?
+		ORDER BY t.tableNumber`, [reservId]
 	);
 
+	const [row] = rows;
 	if (!row)
 		return null;
 
-	const assignments = await queryAll(
-		`SELECT tableAssignments.tableId, tables.tableNumber, tableAssignments.occupiedSeats
-		FROM tableAssignments JOIN tables ON tableAssignments.tableId = tables.tableId
-		WHERE tableAssignments.reservId = ?
-		ORDER BY tables.tableNumber ASC`, [reservId]
-	);
+	const assignments = rows
+		.filter(({ tableId }) => tableId != null)
+		.map(({ tableId, tableNumber, occupiedSeats }) => ({ tableId, tableNumber, occupiedSeats }));
+	return reservationFromRow(row, assignments);
+}
 
-	return new Reservation(
-		row.reservId,
-		row.timeSlotId,
-		row.userId,
-		row.partySize,
-		JSON.parse(row.dietaryRequirements),
-		stringISOToDate(row.startDateTime),
-		stringISOToDate(row.endDateTime),
-		assignments,
-	);
+async function releaseReservationSeats(reservId, assignments) {
+	for (const { tableId, occupiedSeats } of assignments) {
+		await queryRun(
+			`UPDATE tables SET freeSeats = freeSeats + ? WHERE tableId = ?`,
+			[occupiedSeats, tableId]
+		);
+	}
+	await queryRun(`DELETE FROM tableAssignments WHERE reservId = ?`, [reservId]);
 }
 
 // returns an array of reservations for a specific userId. This method can also filter by timeSlotId, if specified
@@ -59,15 +69,73 @@ async function getReservationsByUser(userId, timeSlotId = null) {
 	if (timeSlotId != null)
 		reservRows = reservRows.filter((row) => row.timeSlotId == timeSlotId);
 
-	return reservRows.map((row) => new Reservation(
-		row.reservId,
-		row.timeSlotId,
-		row.userId,
-		row.partySize,
-		JSON.parse(row.dietaryRequirements),
-		stringISOToDate(row.startDateTime),
-		stringISOToDate(row.endDateTime)
-	));
+	return reservRows.map(row => reservationFromRow(row));
+}
+
+// given a timeSlot id and a party size, this function selects the tables that are assigned to the party with the following rules:
+// - if there is not enough room for all the people, return an empty array
+// - if there is enough space, the selection will try to assign the party to the least amount of tables and return the corresponding selection array
+// the return value is an array where each element is an object { tableId, tableNumber, seatsToTake }
+// the function may throws some error if the db interaction fails or the selection fails to allocate
+// all the people when enough seats are available (should not happen) 
+async function getAvailableTables(timeSlotId, partySize) {
+	// select all tables that have some free seats, SORTED by increasing number of free seats 
+	// (having tables sorted is needed for the table selection algorithm below)
+	let freeTables = await queryAll(
+		`SELECT tableNumber, tableId, totalSeats, freeSeats
+		FROM tables
+		WHERE timeSlotId = ? AND freeSeats > 0
+		ORDER BY freeSeats ASC;`, [timeSlotId]
+	);
+
+	// check that there is enough space
+	const totalFreeSeats = freeTables.reduce((sum, row) => sum + row.freeSeats, 0);
+		
+	// if not, return an empty array
+	if (totalFreeSeats < partySize)
+		return [];
+
+	let selectedTables = []; // array of objects where tableId and seats to take are saved
+	let peopleLeft = partySize; // people left to assign
+	let lastTableIndex = freeTables.length - 1; // used to keep track of tables already considered
+
+	let max_tries = 10000; // guard to avoid infinite loops
+	while (peopleLeft > 0 && max_tries-- > 0 && lastTableIndex >= 0) {
+		// console.log("party members left: ", peoplesLeft);
+		let selectedTable = null;
+		let seatsToTake = 0;
+
+		// select tables: try to find the smallest table that contains all the peoples left
+		for (let i = 0; i <= lastTableIndex; i++) {
+			const table = freeTables[i];
+			if (table.freeSeats >= peopleLeft) {
+				selectedTable = table;
+				seatsToTake = peopleLeft;
+				break;
+			}
+		}
+
+		// no table can contain all people left -> get the table with the highest number of free seats 
+		// and occupy all the available seats, then continue
+		if (selectedTable == null) {
+			selectedTable = freeTables[lastTableIndex];
+			seatsToTake = Math.min(peopleLeft, selectedTable.freeSeats);
+			lastTableIndex -= 1; // when selecting a table it is not selectable anymore
+		}
+
+		// add the selected table to the list
+		selectedTables.push({tableId: selectedTable.tableId, tableNumber: selectedTable.tableNumber, seatsToTake: seatsToTake });
+
+		// update the number of people left to allocate
+		peopleLeft -= seatsToTake;
+	}
+
+	// if max tries were exceeded or the people could not be fully assigned for some reason, throw an error
+	if (max_tries <= 0 || peopleLeft > 0)
+		throw new Error("Could not select tables for reservation!");
+
+	// return the selected tables list
+	return selectedTables;
 }
 
 // given a timeSlot id and a party size, this function selects the tables that are assigned to the party with the following rules:
@@ -139,7 +207,7 @@ async function getAvailableTables(timeSlotId, partySize) {
 // creates a reservation and returns the created reservation id.
 // the only enforced business rules inside this method are the party size < available seats
 // (other rules such as reservation time or author of the reservation must be checked somewhere else)
-async function createReservation(userId, timeSlotId, partySize, dietaryRequirements) {
+async function createReservation(userId, timeSlotId, partySize, dietaryRequirements, tmpHikerName, tmpHikerPhone) {
 	return await withTransaction(async () => {
 		// get the available tables for the given slot and party size
 		const reservTables = await getAvailableTables(timeSlotId, partySize);
@@ -162,8 +230,8 @@ async function createReservation(userId, timeSlotId, partySize, dietaryRequireme
 		// create actual reservation
 		const queryRes = await queryRun(
 			`INSERT INTO reservations
-			(userId, timeSlotId, partySize, dietaryRequirements) VALUES (?, ?, ?, ?)`, 
-			[userId, timeSlotId, partySize, JSON.stringify(dietaryRequirements)]
+			(userId, timeSlotId, partySize, dietaryRequirements, temporaryHikerName, temporaryHikerPhone) VALUES (?, ?, ?, ?, ?, ?)`, 
+			[userId, timeSlotId, partySize, JSON.stringify(dietaryRequirements), tmpHikerName ?? null, tmpHikerPhone ?? null]
 		);
 		const reservId = queryRes.lastID;
 		
@@ -191,35 +259,23 @@ async function createReservation(userId, timeSlotId, partySize, dietaryRequireme
 async function updateReservation(reservId, timeSlotId, partySize, dietaryRequirements) {
 	return await withTransaction(async () => {
 		const current = await queryGet(
-			`SELECT * FROM reservations
+			`SELECT timeSlotId, partySize, cancelledAt FROM reservations
 			WHERE reservId = ?`, [reservId]
 		);
 
 		if (!current)
 			throw new Error("Reservation not found");
+		if (current.cancelledAt)
+			throw new Error("Cannot update a cancelled reservation");
 
 		const seatsChanged = current.timeSlotId != timeSlotId || current.partySize != partySize;
 
 		if (seatsChanged) {
 			// release the seats currently taken by the reservation
 			const oldAssignments = await queryAll(
-				`SELECT tableId, occupiedSeats 
-				FROM tableAssignments
-				WHERE reservId = ?`, [reservId]
+				`SELECT tableId, occupiedSeats FROM tableAssignments WHERE reservId = ?`, [reservId]
 			);
-
-			for (const { tableId, occupiedSeats } of oldAssignments) {
-				await queryRun(
-					`UPDATE tables
-					SET freeSeats = freeSeats + ?
-					WHERE tableId = ?`, [occupiedSeats, tableId]
-				);
-			}
-
-			await queryRun(
-				`DELETE FROM tableAssignments
-				WHERE reservId = ?`, [reservId]
-			);
+			await releaseReservationSeats(reservId, oldAssignments);
 
 			// select the tables again, as for a new booking (the previously released seats are available again)
 			const reservTables = await getAvailableTables(timeSlotId, partySize);
@@ -252,6 +308,13 @@ async function updateReservation(reservId, timeSlotId, partySize, dietaryRequire
 	});
 }
 
-// TODO (later): deleteReservation
+// The cancellation service loads the reservation and calls this in the same transaction.
+async function markReservationCancelled(reservation) {
+	const result = await queryRun(
+		`UPDATE reservations SET cancelledAt = ? WHERE reservId = ? AND cancelledAt IS NULL`,
+		[new Date().toISOString(), reservation.reservId]
+	);
+	if (result.changes) await releaseReservationSeats(reservation.reservId, reservation.tableAssignments);
+}
 
-export { Reservation, getReservationById, getReservationsByUser, createReservation, getAvailableTables, updateReservation };
+export { Reservation, getReservationById, getReservationsByUser, createReservation, getAvailableTables, updateReservation, markReservationCancelled };

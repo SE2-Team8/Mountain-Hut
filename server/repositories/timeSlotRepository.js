@@ -78,23 +78,20 @@ async function getAllTimeSlots(from = null, to = null) {
 // returns null if the time slot does not exist, otherwise
 // { available, freeSeats, tables: [{ tableNumber, seatsToTake }] } 
 // tables sorted by table number, and empty when the party cannot be seated
-async function checkSlotAvailability(timeSlotId, partySize) {
-	const slot = await getTimeSlotById(timeSlotId);
-	if (!slot) return null;
+function checkSlotAvailability(timeSlotId, partySize) {
+	// Read capacity and table selection from the same snapshot during bookings and cancellations.
+	return withTransaction(async () => {
+		const slot = await getTimeSlotById(timeSlotId);
+		if (!slot) return null;
 
-	const size = Number(partySize)
-	const selected = await getAvailableTables(timeSlotId, size);
-	if (selected.length === 0)
-		return { available: false, freeSeats: slot.freeSeats, tables: [] }
-
-	return {
-		available: true,
-		freeSeats: slot.freeSeats,
-		tables: selected.map((t) => ({
-			tableNumber: t.tableNumber,
-			seatsToTake: t.seatsToTake, 
-		})).sort((a, b) => a.tableNumber - b.tableNumber)
-	}
+		const selected = await getAvailableTables(timeSlotId, Number(partySize));
+		return {
+			available: selected.length > 0,
+			freeSeats: slot.freeSeats,
+			tables: selected.map(({ tableNumber, seatsToTake }) => ({ tableNumber, seatsToTake }))
+				.sort((a, b) => a.tableNumber - b.tableNumber),
+		};
+	});
 }
 
 // this function create a new time slot, with the set of tables

@@ -10,7 +10,8 @@ import { getAvailableTables } from "../../repositories/reservationRepository.js"
 import { formatDateTime } from "../../utils/dateTimeFormatter.js";
 import {
 	initSchema, resetDb, loginAsRole, getUserId, getTimeSlotId, getReservations, getAssignments, getFreeSeats,
-	expectSeatsConsistent, freezeTime, muteConsoleError, expectEnvelope, USERS, SLOTS,
+	expectSeatsConsistent, freezeTime, muteConsoleError, expectEnvelope, SLOTS, HIKER_USER_1,
+	HIKER_USER_2,
 } from "../helpers/helpers.js";
 
 const [S1, S2, , S4, S5] = SLOTS;
@@ -23,7 +24,8 @@ const requirement = (description, allergies) => ({ description, allergies });
 
 // creates a reservation through the API and returns its id
 async function book(agent, { timeSlotId = slot1, partySize = 4, dietaryRequirements = [] } = {}) {
-	const res = await agent.post("/api/reservations").send({ timeSlotId, partySize, dietaryRequirements });
+	const userId = (await agent.get("/api/auth/me")).body.data.userId;
+	const res = await agent.post("/api/reservations").send({ userId, timeSlotId, partySize, dietaryRequirements });
 	expect(res.status, "the booking used to prepare the test must succeed").toBe(201);
 	return res.body.data;
 }
@@ -172,7 +174,7 @@ describe("PUT /api/reservations/:id - success", () => {
 		expect(res.status).toBe(200);
 		expectEnvelope(res, true);
 		const [row] = await getReservations();
-		expect(row).toMatchObject({ reservId, userId: await getUserId(USERS.hiker.email), timeSlotId: slot2, partySize: 6 });
+		expect(row).toMatchObject({ reservId, userId: await getUserId(HIKER_USER_1.email), timeSlotId: slot2, partySize: 6 });
 		expect(storedRequirements(row)).toEqual(requirements);
 	});
 
@@ -427,7 +429,7 @@ describe("PUT /api/reservations/:id - input validation", () => {
 		["timeSlotId is missing", "timeSlotId"],
 		["partySize is missing", "partySize"],
 		["dietaryRequirements is missing", "dietaryRequirements"],
-	])("400 when %s: the body must have exactly 3 fields, and nothing changes", async (_label, missing) => {
+	])("422 when %s: the body must have exactly 3 fields, and nothing changes", async (_label, missing) => {
 		const agent = await loginAsRole("hiker");
 		const reservId = await book(agent);
 		sendMail.mockClear();
@@ -437,20 +439,20 @@ describe("PUT /api/reservations/:id - input validation", () => {
 
 		const res = await agent.put(`/api/reservations/${reservId}`).send(body);
 
-		expect(res.status).toBe(400);
+		expect(res.status).toBe(422);
 		expectEnvelope(res, false);
 		await expectUnchanged(reservId, before);
 	});
 
-    it("400 when the body has an extra field, and nothing changes", async () => {
+    it("422 when the body has an extra field, and nothing changes", async () => {
 		const agent = await loginAsRole("hiker");
 		const reservId = await book(agent);
 		sendMail.mockClear();
 		const before = await snapshot(reservId);
 
-		const res = await update(agent, reservId, { userId: await getUserId(USERS.hiker2.email) });
+		const res = await update(agent, reservId, { userId: await getUserId(HIKER_USER_2.email) });
 
-		expect(res.status).toBe(400);
+		expect(res.status).toBe(422);
 		await expectUnchanged(reservId, before);
 	});
 });
@@ -611,9 +613,9 @@ describe("PUT /api/reservations/:id - email notification", () => {
 		}).expect(200);
 
 		expect(sendMail).toHaveBeenCalledTimes(1);
-		expect(sentMail()).toMatchObject({ to: USERS.hiker.email, subject: "Reservation Updated" });
+		expect(sentMail()).toMatchObject({ to: HIKER_USER_1.email, subject: "Reservation Updated" });
 		const html = sentMail().html;
-		expect(html).toContain(USERS.hiker.fullName);
+		expect(html).toContain(HIKER_USER_1.fullName);
 		expect(html).toContain(`<strong>Reservation number:</strong> ${reservId}`);
 		expect(html).toContain("<strong>Party size:</strong> 6");
 		expect(html).toContain("<strong>Allergies:</strong> Yes");

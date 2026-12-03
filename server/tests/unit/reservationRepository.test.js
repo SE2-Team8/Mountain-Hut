@@ -122,9 +122,10 @@ describe("createReservation - results and persistence", () => {
 	const dietaryNotes = [{allergies: true, description: "No nuts"}, {allergies: false, description: "Vegan"}];
 	it.each(
 	[
-		[[USER_ID, TIME_SLOT_ID, 3, []], [USER_ID, TIME_SLOT_ID, 3, JSON.stringify([])]],
-		[[USER_ID, TIME_SLOT_ID, 3, []], [USER_ID, TIME_SLOT_ID, 3, JSON.stringify([])]],
-		[[USER_ID, TIME_SLOT_ID, 3, dietaryNotes], [USER_ID, TIME_SLOT_ID, 3, JSON.stringify(dietaryNotes)]],
+		[[USER_ID, TIME_SLOT_ID, 3, [], null, null], [USER_ID, TIME_SLOT_ID, 3, JSON.stringify([]), null, null]],
+		[[USER_ID, TIME_SLOT_ID, 3, [], "Lee", "+393331234567"], [USER_ID, TIME_SLOT_ID, 3, JSON.stringify([]), "Lee", "+393331234567"]],
+		[[USER_ID, TIME_SLOT_ID, 3, [], "Lee", undefined], [USER_ID, TIME_SLOT_ID, 3, JSON.stringify([]), "Lee", null]],
+		[[USER_ID, TIME_SLOT_ID, 3, dietaryNotes, null, null], [USER_ID, TIME_SLOT_ID, 3, JSON.stringify(dietaryNotes), null, null]],
 	]
   )("inserts the reservation and returns its id", async (args, expected) => {
     givenFreeTables(table(1, 4));
@@ -256,5 +257,3 @@ describe("updateReservation - errors", () => {
     await expect(updateReservation(42, 20, 4, [])).rejects.toThrow("database unavailable");
   });
 });
-
-it.todo("signals 'not enough seats' with a client error status (e.g. 409) instead of a 500");
