@@ -14,6 +14,17 @@ const formatDateTime = (isoString) => {
   });
 };
 
+const formatLocalDateTime = (isoString) => {
+  return new Date(isoString).toLocaleString("en-US", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+}
+
 
 const dateAndTimeStringsToDate = (dateString, timeString) => {
 	const [year, month, day] = dateString.split('-').map(Number);
@@ -29,4 +40,4 @@ const getLocalDateValue = (now = new Date()) => {
   return `${year}-${month}-${day}`;
 }
 
-export { timestampFormat, formatDateTime, dateAndTimeStringsToDate, getLocalDateValue }
+export { timestampFormat, formatDateTime, formatLocalDateTime, dateAndTimeStringsToDate, getLocalDateValue }
