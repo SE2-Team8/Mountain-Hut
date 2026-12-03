@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { dateAndTimeStringsToDate, formatDateTime } from "@/utils/date";
+import { dateAndTimeStringsToDate, formatDateTime, formatLocalDateTime } from "@/utils/date";
 import { RequirementsSection, requirementItemSchema, requirementObjToItem, requirementItemToObj } from "@/components/ui/requirementsSection";
 import {
   AlertDialog,
@@ -359,7 +359,7 @@ function ReservationReadView({ reservation, onEdit, onDelete, isDeleting }) {
           className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive"
           role="status"
         >
-          This reservation was cancelled on {formatDateTime(reservation.cancelledAt)}.
+          This reservation was cancelled on {formatLocalDateTime(reservation.cancelledAt)}.
         </p>
       )}
 
@@ -426,7 +426,7 @@ function ReservationReadView({ reservation, onEdit, onDelete, isDeleting }) {
         <AlertDialogHeader>
           <AlertDialogTitle>Delete this reservation?</AlertDialogTitle>
           <AlertDialogDescription>
-            This action cannot be undone. Your reservation will be permanently removed.
+            This action cannot be undone. Your reservation will be permanently marked as cancelled.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
