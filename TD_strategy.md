@@ -1,10 +1,8 @@
-# Technical dept
+# Technical debt
 
 ## Code quality check
 
-We decided to include the quality check in the sprint by defining an horizontal task for it, which had to be completed before any new work. That is because we gave to bug fixes the highest priority in out project.
-
-Since the SonarCloud analysis showed that there were not many issues along the entire project and they would not have taken much time to solve them, we decided to assign this task to one member only.
+Since the SonarCloud analysis showed that there were not many issues along the entire project and they would not have taken much time to solve them, we decided to create an horizontal task and assign it to one member only.
 
 ## Strategy
 

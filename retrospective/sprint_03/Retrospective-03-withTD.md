@@ -11,8 +11,7 @@ RETROSPECTIVE 03 (Team 08)
 
 - Number of stories committed vs done : 2 vs 2
 - Total points committed vs done : 14 vs 14
-- Nr of hours planned vs spent (as a team) : 84h 30m vs ___
-> spent hours
+- Nr of hours planned vs spent (as a team) : 85h 15m vs 78h 40m
 
 ### Definition of Done for a User Story:
  
@@ -23,28 +22,28 @@ RETROSPECTIVE 03 (Team 08)
 - End-to-End Tests performed
 - Endpoints documented (server)
 
-> Please refine your DoD 
-
 ### Detailed statistics
 
 | Story  | # Tasks | Points | Hours est. | Hours actual |
 |--------|---------|--------|------------|--------------|
-| _#0_   |   8     |    -   |   17h 55m  |              |
-| MH-07  |   31    |   14   |   61h 15m  |    56h 35m   |
+| _#0_   |   8     |    -   |   18h 40m  |    18h 30m   |
+| MH-07  |   31    |   13   |   61h 15m  |    56h 35m   |
 | MH-08  |   7     |   1    |   3h 20m   |     3h 30m   |
    
 
-> place technical tasks corresponding to story `#0` and leave out story points (not applicable in this case)
-
 - Estimated Hours per task <span style="color:red">per person</span>:
-  - average = 
-  - standard deviation = 
+  - average = 1h 27m
+  - standard deviation = 39m
 - Actual Hours per task <span style="color:red">per person</span>:
-	- average = 
-	- standard deviation = 
+	- average = 1h 18m
+	- standard deviation = 40m
 - Total task estimation error ratio `sum(total hours estimation) / sum(total hours spent) -1`: 
 
+0.08
+
 - Relative task estimation error ratio `sum(abs(hours estimation for task / hours spent for task -1)) / (number of tasks)`:
+
+0.34
 
   
 ## QUALITY MEASURES 
@@ -66,11 +65,14 @@ RETROSPECTIVE 03 (Team 08)
   - Total hours spent: 1h
 - Code review: 
   - Total hours estimated: 4h 25m 
-  - Total hours spent: 4h 05m
+  - Total hours spent: 4h 5m
 - Technical Debt management:
-> strategy TD
   - Strategy adopted (summary) 
-  - Total hours estimated estimated at sprint planning: 1h
+    The strategy we defined to solve the issues in the project has three layers:
+      1) First we sort the issues based on their severity (high > medium > low).
+      2) Then we sort them based on the importance of the features in our project (reliability > security > maintainability).
+      3) Finally we sort them by the estimation time to solve them.
+  - Total hours estimated at sprint planning: 1h
   - Total hours spent: 1h 15m
   
 
@@ -79,7 +81,15 @@ RETROSPECTIVE 03 (Team 08)
 
 - What caused your errors in estimation (if any)?
 
+  * The available story point scale lacked sufficient resolution to accurately reflect differences in task complexity. For instance, we assigned 13 points to Story 7 because it felt larger than an 8, even though its actual effort was closer to a 10.
+  * Stories were estimated without a deep technical analysis. Later, during the functionality design phase, we identified simpler implementation solutions than what had been assumed during sprint planning.
+
 - What lessons did you learn (both positive and negative) in this sprint?
+
+  * Decomposing large user stories into smaller functionalities with tasks and subtasks makes the work more manageable and easier to track.
+  * Defining API endpoints before starting the actual implementation streamlines development and reduces integration issues.
+  * Setting internal deadlines for user stories helps distribute the workload evenly and prevents pressure at the end of the sprint
+  * Inconsistencies between initial task definitions and the actual functionality can cause confusion during development and should be avoided through better alignment
 
 - Which improvement goals set in the previous retrospective were you able to achieve? 
 
@@ -93,6 +103,9 @@ RETROSPECTIVE 03 (Team 08)
 
 - Improvement goals for the next sprint and how to achieve them (technical tasks, team coordination, etc.)
 
-> Propose one or two
+  * We would like to reduce inconsistencies between task definitions and the actual functionality by performing a quick alignment check between task descriptions and the functional design before starting implementation
+  * We would like to speed up the verification phase and reduce the time spent in "To Verify" by splitting code reviews into smaller parts and conducting them immediately after each functionality is completed and tested
 
 - One thing you are proud of as a Team!!
+
+  * We are proud of how we managed our time and coordination throughout the sprint; by setting and respecting internal deadlines and holding an effective, team-wide functionality design meeting, we kept the workload balanced and avoided last-minute pressure.
