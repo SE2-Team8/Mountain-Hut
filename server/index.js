@@ -9,6 +9,7 @@ import session from "express-session";
 import passportConfig from "./config/passportConfig.js";
 
 const app = express();
+app.disable("x-powered-by");
 const port = 3001;
 
 const clientDist = process.env.CLIENT_DIST || path.resolve(
