@@ -382,11 +382,31 @@
 					"content": {
 						"application/json": {
 							"schema": {
-								"oneOf": [
-									{ "$ref": "#/components/schemas/CreateTimeSlotWithTables" },
-									{ "$ref": "#/components/schemas/CreateTimeSlotByCopy" }
+								"allOf": [
+									{
+										"type": "object",
+										"required": ["startDateTime", "endDateTime"],
+										"properties": {
+											"startDateTime": { "type": "string", "format": "date-time" },
+											"endDateTime": { "type": "string", "format": "date-time", "description": "Must be after startDateTime" }
+										}
+									},
+									{
+										"oneOf": [
+											{ "$ref": "#/components/schemas/MenuText" },
+											{ "$ref": "#/components/schemas/MenuCopied" }
+										]
+									},
+									{
+										"oneOf": [
+											{ "$ref": "#/components/schemas/TablesList" },
+											{ "$ref": "#/components/schemas/TablesCopied" }
+										]
+									}
+									
 								]
-							}
+							} 
+							
 						}
 					}
 				},
@@ -462,6 +482,8 @@
 			"get": {
 				"tags": ["TimeSlots"],
 				"summary": "Get a time slot by its start datetime",
+				"security": [{ "cookieAuth": [] }],
+				"description": "Requires role EMPLOYEE or WARDEN",
 				"parameters": [
 					{ "name": "start", "in": "path", "required": true, "schema": { "type": "string", "format": "date-time" }, "description": "The start datetime (ISO 8601)" }
 				],
@@ -485,6 +507,103 @@
 						}
 					},
 					"404": { "$ref": "#/components/responses/NotFound" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
+				}
+			},
+			"patch": {
+				"tags": ["TimeSlots"],
+				"summary": "Change the menu for a given timeslot",
+				"description": "Requires role EMPLOYEE or WARDEN.",
+				"security": [{ "cookieAuth": [] }],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"oneOf": [
+									{ "$ref": "#/components/schemas/MenuText" },
+									{ "$ref": "#/components/schemas/MenuCopied" },
+									{ "$ref": "#/components/schemas/MenuDeleted" }
+								]
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": { "$ref": "#/components/schemas/Success" },
+					"400": { "$ref": "#/components/responses/BadRequest" },
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"403": { "$ref": "#/components/responses/Forbidden" },
+					"404": { "$ref": "#/components/responses/NotFound" },
+					"409": { "$ref": "#/components/responses/Conflict" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
+				}
+			}
+		},
+		"/timeslots/weekly-schedule": {
+			"get": {
+				"tags": ["TimeSlots"],
+				"summary": "Get the weeks in which there are no reservation for any timeslot, in a given time range",
+				"parameters": [
+					{"name": "fromDate", "in": "path", "required": true, "schema": { "type": "string", "format": "date-time" }, "description": "The start date of the range (ISO 8601) (inclusive)" },
+					{"name": "toDate", "in": "path", "required": true, "schema": { "type": "string", "format": "date-time" }, "description": "The end date of the range (ISO 8601) (inclusive)" }
+				],
+				"responses": {
+					"200": {
+						"description": "The weeks inside the given range, with their information about existing timeslots or reservations",
+						"content": {
+							"application/json": {
+								"schema": {
+									"allOf": [
+										{ "$ref": "#/components/schemas/Success" },
+										{
+											"type": "object",
+											"properties": {
+												"data": { "$ref": "#/components/schemas/WeeksInfo" }
+											}
+										}
+									]
+								}
+							}
+						}
+					},
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"403": { "$ref": "#/components/responses/Forbidden" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
+				}
+			}
+		},
+		"/timeslots/copy-schedule": {
+			"post": {
+				"tags": ["TimeSlots"],
+				"summary": "Copy a schedule from a given week to a list of target weeks",
+				"description": "Requires role EMPLOYEE or WARDEN",
+				"security": [{ "cookieAuth": [] }],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/CopySchedule" }
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": "Copy Successful",
+						"content": {
+							"application/json": {
+								"schema": {"$ref": "#/components/schemas/Success" }
+							}
+						}
+					},
+					"400": { "$ref": "#/components/responses/BadRequest" },
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"403": { "$ref": "#/components/responses/Forbidden" },
+					"404": { "$ref": "#/components/responses/NotFound" },
+					"409": { "$ref": "#/components/responses/Conflict" },
 					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
 					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
@@ -756,7 +875,8 @@
 					"timeSlotId": { "type": "integer", "minimum": 1  },
 					"startDateTime": { "type": "string", "format": "date-time" },
 					"endDateTime": { "type": "string", "format": "date-time" },
-					"freeSeats": { "type": "integer", "minimum": 0 }
+					"freeSeats": { "type": "integer", "minimum": 0 },
+					"menu": { "type": "string" }
 				}
 			},
 			"TimeSlotAvailable": {
@@ -766,25 +886,68 @@
 					"timeSlotId": { "type": "integer", "minimum": 1 },
 					"available": { "type": "boolean" },
 					"freeSeats": { "type": "integer", "minimum": 0},
+					"menu": { "type": "string" },
 					"tables": { "type": "array", "minItems": 0, "items": { "$ref": "#/components/schemas/TableAvailability" } }
 				}
 			},
-			"CreateTimeSlotWithTables": {
+			"WeeksInfo": {
+				"type": "array",
+				"items": {
+					"type": "object",
+					"required": ["weekStartDate", "hasTimeslots", "hasReservations"],
+					"properties": {
+						"weekStartDate": { "type": "string", "format": "date-time" },
+						"hasTimeslots": { "type": "boolean"},
+						"hasReservations": { "type": "boolean"}
+					}
+				}
+			},
+			"TablesList": {
 				"type": "object",
-				"required": ["startDateTime", "endDateTime", "tables"],
+				"required": ["tables"],
 				"properties": {
-					"startDateTime": { "type": "string", "format": "date-time" },
-					"endDateTime": { "type": "string", "format": "date-time", "description": "Must be after startDateTime" },
 					"tables": { "type": "array", "minItems": 1, "items": { "$ref": "#/components/schemas/Table" } }
 				}
 			},
-			"CreateTimeSlotByCopy": {
+			"TablesCopied": {
 				"type": "object",
-				"required": ["startDateTime", "endDateTime", "copyFromTimeSlotId"],
+				"required": ["tablesCopyFromTimeSlotId"],
 				"properties": {
-					"startDateTime": { "type": "string", "format": "date-time" },
-					"endDateTime": { "type": "string", "format": "date-time", "description": "Must be after startDateTime" },
-					"copyFromTimeSlotId": { "type": "integer", "minimum": 1 }
+					"tablesCopyFromTimeSlotId": { "type": "integer", "minimum": 1 }
+				}
+			},
+			"MenuText": {
+				"type": "object",
+				"required": ["menuText"],
+				"properties": {
+					"menuText": { "type": "string" }
+				}
+			},
+			"MenuCopied": {
+				"type": "object",
+				"required": ["menuCopyFromTimeSlotId"],
+				"properties": {
+					"menuCopyFromTimeSlotId": { "type": "integer", "minimum": 1 }
+				}
+			},
+			"MenuDeleted": {
+				"type": "object",
+				"required": ["menuDeleted"],
+				"properties": {
+					"menuDeleted": { "type": "boolean", "default": true }
+				}
+			},
+			"CopySchedule": {
+				"type": "object",
+				"required": ["fromDate", "toDates"],
+				"properties": {
+					"fromDate": { "type": "string", "format": "date-time" },
+					"toDates": {
+						"type": "array", 
+						"items": {
+							"type": "string", "format": "date-time", "description": "Must be in the future"
+						}
+					}
 				}
 			},
 			"CreateReservationRequest": {
