@@ -72,8 +72,14 @@ function Navbar() {
             <nav className="sticky top-0 z-20 w-full border-b bg-background/90 backdrop-blur">
                 <div className="mx-auto flex h-16 max-w-screen-2xl items-center justify-between gap-3 px-4 sm:gap-4 md:grid md:grid-cols-[1fr_auto_1fr]">
                     <Link to="/" className="flex min-w-0 items-center justify-self-start" viewTransition>
-                        <img src={logoOnLight} className="h-8 w-auto max-w-[52vw] dark:hidden sm:h-9" alt="Mountain Hut" />
-                        <img src={logoOnDark} className="hidden h-8 w-auto max-w-[52vw] dark:block sm:h-9" alt="Mountain Hut" />
+                        <img 
+                            src={logoOnLight} 
+                            className="h-11 w-auto max-w-[52vw] dark:hidden sm:h-12 md:max-w-full" 
+                            alt="Mountain Hut" />
+                        <img 
+                            src={logoOnDark} 
+                            className="hidden h-11 w-auto max-w-[52vw] dark:block sm:h-12 md:max-w-full" 
+                            alt="Mountain Hut" />
                     </Link>
 
                     <NavigationMenu className="hidden flex-none md:flex">

@@ -439,13 +439,14 @@ function ReservationReadView({ reservation, onEdit, onDelete, isDeleting }) {
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={isDeleting}>Keep reservation</AlertDialogCancel>
           <AlertDialogAction
             onClick={onDelete}
             disabled={isDeleting}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            variant="destructive"
+            className="destructive text-destructive hover:destructive/90"
           >
-            {isDeleting ? "Deleting…" : "Delete"}
+            {isDeleting ? "Deleting…" : "Delete reservation"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
