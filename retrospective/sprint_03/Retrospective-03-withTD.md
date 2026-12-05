@@ -26,7 +26,7 @@ RETROSPECTIVE 03 (Team 08)
 
 | Story  | # Tasks | Points | Hours est. | Hours actual |
 |--------|---------|--------|------------|--------------|
-| _#0_   |   8     |    -   |   18h 40m  |    18h 30m   |
+| _#0_   |   8     |    -   |   18h 40m  |    18h 35m   |
 | MH-07  |   31    |   13   |   61h 15m  |    56h 35m   |
 | MH-08  |   7     |   1    |   3h 20m   |     3h 30m   |
    
@@ -69,9 +69,9 @@ RETROSPECTIVE 03 (Team 08)
 - Technical Debt management:
   - Strategy adopted (summary) 
     The strategy we defined to solve the issues in the project has three layers:
-      1) First we sort the issues based on their severity (high > medium > low).
-      2) Then we sort them based on the importance of the features in our project (reliability > security > maintainability).
-      3) Finally we sort them by the estimation time to solve them.
+      1) We picked first the issues with higher severity (high > medium > low).
+      2) For issues within the same severity, we prioritized them based on the importance of the features in our project (reliability > security > maintainability).
+      3) For issues within the same feature, we solved them based on their estimation time (higher estimation time = higher priority)
   - Total hours estimated at sprint planning: 1h
   - Total hours spent: 1h 15m
   
