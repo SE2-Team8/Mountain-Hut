@@ -98,6 +98,11 @@ const slots = [
 		startDateTime: new Date(Date.UTC(2027, 2, 12, 19, 0, 0)), 
 		endDateTime: new Date(Date.UTC(2027, 2, 12, 21, 0, 0))
 	},
+	{
+		// March 17, 2027, UTC 19:00:00 -> 21:00:00
+		startDateTime: new Date(Date.UTC(2027, 2, 17, 19, 0, 0)), 
+		endDateTime: new Date(Date.UTC(2027, 2, 17, 21, 0, 0))
+	},
 ];
 
 db.serialize(() => {
@@ -189,6 +194,14 @@ const slotsTableSets = [
 	},
 	{
 		slotId: 5,
+		listIndex: 1
+	},
+	{
+		slotId: 6,
+		listIndex: 0
+	},
+	{
+		slotId: 7,
 		listIndex: 1
 	},
 ]

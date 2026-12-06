@@ -7,6 +7,8 @@ import router from './router/index.js';
 import exceptionHandler from './middlewares/ecxeptionHandler.js';
 import session from "express-session";
 import passportConfig from "./config/passportConfig.js";
+import { dbReady } from "./config/db.js";
+
 
 const app = express();
 app.disable("x-powered-by");
@@ -46,8 +48,10 @@ if (process.env.NODE_ENV === "production") {
   });
 }
 
+await dbReady;
+
 if (process.env.NODE_ENV !== "test")
-app.listen(port, () => {
+app.listen(port, async () => {
     console.log(`Server listening at http://localhost:${port}`);
 });
 

@@ -38,7 +38,7 @@ function createDBTables() {
 		temporaryHikerPhone TEXT,
 		cancelledAt TEXT,
 		FOREIGN KEY (userId) REFERENCES users(userId),
-		FOREIGN KEY (timeSlotId) REFERENCES timeSlots(timeSlotId)
+		FOREIGN KEY (timeSlotId) REFERENCES timeSlots(timeSlotId) ON DELETE CASCADE
 	)`,
 	`CREATE TABLE IF NOT EXISTS tables (
 		tableId INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -46,7 +46,7 @@ function createDBTables() {
 		totalSeats INTEGER NOT NULL DEFAULT 0,
 		freeSeats INTEGER NOT NULL DEFAULT 0,
 		timeSlotId INTEGER NOT NULL,
-		FOREIGN KEY (timeSlotId) REFERENCES timeSlots(timeSlotId),
+		FOREIGN KEY (timeSlotId) REFERENCES timeSlots(timeSlotId) ON DELETE CASCADE,
 		UNIQUE (timeSlotId, tableNumber)
 	)`,
 	`CREATE TABLE IF NOT EXISTS tableAssignments (
@@ -55,7 +55,7 @@ function createDBTables() {
 		occupiedSeats INTEGER NOT NULL,
 		PRIMARY KEY (tableId, reservId),
 		FOREIGN KEY (tableId) REFERENCES tables(tableId),
-		FOREIGN KEY (reservId) REFERENCES reservations(reservId)
+		FOREIGN KEY (reservId) REFERENCES reservations(reservId) ON DELETE CASCADE
 	)`,
 	];
 

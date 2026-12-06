@@ -1,6 +1,7 @@
 import { queryAll, queryGet, queryRun, withTransaction } from "../utils/query.js";
 import { dateToStringISO, stringISOToDate } from "../utils/dateTimeFormatter.js";
 import { getAvailableTables } from "./reservationRepository.js";
+import { addOneWeek, changeDateWeek, getStartOfWeek } from "../utils/dateConversions.js";
 
 function TimeSlot(timeSlotId, startDateTime, endDateTime, freeSeats) {
 	this.timeSlotId = timeSlotId
@@ -94,6 +95,59 @@ function checkSlotAvailability(timeSlotId, partySize) {
 	});
 }
 
+// returns the schedule of all weeks in the given date range. Both dates are inclusive, so the weeks that include
+// the given dates are included. fromDate must be before toDate
+async function getWeeksSchedule(fromDateIncl, toDateIncl) {
+	if (fromDateIncl.getTime() > toDateIncl.getTime())
+		throw new Error("fromDate must be before toDate");
+
+	const fromWeekIncl = getStartOfWeek(fromDateIncl);
+	const toWeekExcl = addOneWeek(getStartOfWeek(toDateIncl));
+	let weeks = new Map();
+
+	// add all weeks with no reservations or timeslots
+	let currentWeek = new Date(fromWeekIncl);
+	while (currentWeek.getTime() < toWeekExcl.getTime()) {
+		const currentWeekStr = dateToStringISO(currentWeek);
+		weeks.set(currentWeekStr, {
+			weekStartDate: currentWeekStr,
+			hasTimeslots: false,
+			hasReservations: false,
+		});
+		currentWeek = addOneWeek(currentWeek);
+	}
+
+	// get the timeslots information
+	const slotsInfo = await queryAll(
+		`SELECT
+  		t.timeSlotId, t.startDateTime, 
+  		COUNT(reservations.reservId) AS numReservations
+		FROM timeSlots t NATURAL LEFT OUTER JOIN reservations
+		WHERE (t.startDateTime >= ? AND t.startDateTime < ?)
+		GROUP BY t.timeSlotId;`, [dateToStringISO(fromWeekIncl), dateToStringISO(toWeekExcl)]);
+
+	// update all the weeks for which there is a timeslot, potentially with its reservations
+	slotsInfo.forEach(slotInfo => {
+		const slotWeekStr = dateToStringISO(getStartOfWeek(slotInfo.startDateTime));
+
+		if (weeks.has(slotWeekStr)) {
+			let weekInfo = weeks.get(slotWeekStr);
+			weekInfo.hasTimeslots = true;
+			if (slotInfo.numReservations > 0) {
+				weekInfo.hasReservations = true;
+			}
+			weeks.set(slotWeekStr, weekInfo);
+		}
+	});
+
+	// sort the dictionary values by date
+	const sortedWeeks = [...weeks.values()].sort((a, b) =>
+		a.weekStartDate.localeCompare(b.weekStartDate)
+	);
+
+	return sortedWeeks;
+}
+
 // this function create a new time slot, with the set of tables
 // for the set of table we have two options:
 // 1. we give in input a list of tables like [{ tableNumber: 1, totalSeats: 10 }, { tableNumber: 2, totalSeats: 5 }]
@@ -140,6 +194,70 @@ async function createTimeSlot(from, to, tableList = null, timeSlotIdCopy = null)
 	});
 }
 
+// copies the schedule from the week containing fromDate to each week contained in the toDates list.
+async function copyWeekSchedule(fromDate, toDates) {
+	// get all the weeks to copy the schedule into 
+	const toWeeksStr = new Set();
+	toDates.forEach((date) => {
+		const weekDateStr = dateToStringISO(getStartOfWeek(date));
+		toWeeksStr.add(weekDateStr);
+	});
+
+	// get the schedule to copy
+	const fromWeekStart = getStartOfWeek(fromDate);
+	const fromWeekEndExcl = addOneWeek(fromWeekStart);
+	const timeSlots = await queryAll(
+		`SELECT t.*
+		FROM timeSlots t
+		WHERE (t.startDateTime >= ? AND t.startDateTime < ?)`,
+		[dateToStringISO(fromWeekStart), dateToStringISO(fromWeekEndExcl)]);
+
+	await withTransaction(async () => {
+		for (const toWeekStartStr of toWeeksStr) {
+			const toWeekStart = stringISOToDate(toWeekStartStr);
+			const toWeekEndStr = dateToStringISO(addOneWeek(toWeekStart));
+
+			// check that no reservations are present for that week
+			const numReservations = await queryGet(`SELECT COUNT(*)
+				FROM reservations r NATURAL JOIN timeSlots t
+				WHERE t.startDateTime >= ? AND t.startDateTime < ?
+				AND r.cancelledAt IS NULL;`, [toWeekStartStr, toWeekEndStr]);
+
+			if (numReservations > 0) {
+				throw new Error("There can't be no reservations for the weeks a schedule is copied to");
+			}
+
+			// delete the timeslots for the copy to weeks (tables are handled by DB constraints)
+			await queryRun(`DELETE FROM timeSlots
+				WHERE startDateTime >= ?
+  				AND startDateTime < ?;`, [toWeekStartStr, toWeekEndStr]);
+
+			// add the new timeslots for the copy to weeks
+			for (const timeSlot of timeSlots) {
+				const newStartTime = changeDateWeek(stringISOToDate(timeSlot.startDateTime), toWeekStart);
+				const newEndTime = changeDateWeek(stringISOToDate(timeSlot.endDateTime), toWeekStart);
+
+				// add the timeslot with the modified dates
+				const queryRes = await queryRun(
+					`INSERT INTO timeSlots
+					(startDateTime, endDateTime) VALUES (?, ?)`,
+					[dateToStringISO(newStartTime), dateToStringISO(newEndTime)]
+				);
+
+				const newTimeSlotId = queryRes.lastID;
+				// copy the tables for the newly added slot
+				const _ = await queryRun(
+					`INSERT INTO tables (tableNumber, totalSeats, freeSeats, timeSlotId)
+					SELECT tableNumber, totalSeats, totalSeats, ?
+					FROM tables WHERE timeSlotId = ?;`,
+					[newTimeSlotId, timeSlot.timeSlotId]
+				);
+			}
+		}
+	});
+}
+
 // TODO (later): deleteTimeSlot, updateTimeSlot
 
-export { TimeSlot, getTimeSlotById, getTimeSlotByStart, getAllTimeSlots, checkSlotAvailability, createTimeSlot };
+export { TimeSlot, getTimeSlotById, getTimeSlotByStart, getAllTimeSlots,
+	checkSlotAvailability, createTimeSlot, getWeeksSchedule, copyWeekSchedule };
