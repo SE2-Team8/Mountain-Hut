@@ -1,4 +1,5 @@
-import { getTimeSlotByStart, checkSlotAvailability, getAllTimeSlots, getTimeSlotById, createTimeSlot, updateTimeSlotMenu } from "../repositories/timeSlotRepository.js";
+import { getTimeSlotByStart, checkSlotAvailability, getAllTimeSlots, getTimeSlotById, createTimeSlot, getWeeksSchedule, getWeekReservationsCount, copyWeekSchedule, getWeekTimeslotsCount, updateTimeSlotMenu } from "../repositories/timeSlotRepository.js";
+import { getStartOfWeek } from "../utils/dateConversions.js";
 import { responseError, responseSuccess } from "../utils/response.js";
 
 
@@ -87,6 +88,45 @@ const timeSlotController = {
         }
     },
 
+	getWeeksSchedule: async (req, res) => {
+		const from = new Date(req.query.fromDate);
+		const to = new Date(req.query.toDate);
+
+		if (from.getTime() > to.getTime()) {
+			return responseError(res, null, "toDate must be after fromDate", 400);
+		}
+
+		const weeksSchedule = await getWeeksSchedule(from, to);
+		return responseSuccess(res, weeksSchedule, "Schedule retrieved", 200);
+	},
+
+	copySchedule: async (req, res) => {
+		const from = new Date(req.body.fromDate);
+		const toDatesStr = req.body.toDates;
+		const nowTime = Date.now();
+		let toDates = [];
+
+		const fromSlotsCount = await getWeekTimeslotsCount(from);
+		if (fromSlotsCount == 0)
+			return responseError(res, null, "No timeslots to copy from the selected week", 404);
+
+		for (let toDateStr of toDatesStr) {
+			const weekStart = getStartOfWeek(new Date(toDateStr));
+			if (weekStart.getTime() < nowTime)
+				return responseError(res, null, "Every week to paste into must be in the future", 400);
+
+			const reservCount = await getWeekReservationsCount(weekStart);
+
+			if (reservCount > 0)
+				return responseError(res, null, "There must be no reservations for timeslots in the weeks to paste into", 409);
+		
+			toDates.push(weekStart);
+		}
+
+		await copyWeekSchedule(from, toDates);
+		return responseSuccess(res, null, "Schedule copied successfuly", 201);
+    },
+
     updateMenu: async (req, res) => {
         const { menuText, menuCopyFromTimeSlotId, menuDeleted } = req.body;
         const changes = [menuText, menuCopyFromTimeSlotId, menuDeleted]
@@ -120,7 +160,7 @@ const timeSlotController = {
             return responseError(res, null, "A menu can only be changed before its time slot", 409);
 
         return responseSuccess(res, null, "Menu updated");
-    }
+	}
 };
 
 export default timeSlotController;

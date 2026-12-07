@@ -154,6 +154,28 @@ async function getWeeksSchedule(fromDateIncl, toDateIncl) {
 	return sortedWeeks;
 }
 
+// returns the number of reservations for timeslots in the week that contains the given date
+async function getWeekReservationsCount(date) {
+	const weekStart = getStartOfWeek(date);
+	const weekEndExcl = addOneWeek(weekStart);
+	const queryRes = await queryGet(`SELECT COUNT(*) AS numReservations
+		FROM reservations r NATURAL JOIN timeSlots t
+		WHERE t.startDateTime >= ? AND t.startDateTime < ?
+		AND r.cancelledAt IS NULL;`, [dateToStringISO(weekStart), dateToStringISO(weekEndExcl)]);
+	return queryRes.numReservations;
+}
+
+// returns the number of timeslots in the week that contains the given date
+async function getWeekTimeslotsCount(date) {
+	const weekStart = getStartOfWeek(date);
+	const weekEndExcl = addOneWeek(weekStart);
+	const queryRes = await queryGet(`SELECT COUNT(*) AS numSlots
+		FROM timeSlots t
+		WHERE t.startDateTime >= ? AND t.startDateTime < ?`,
+		[dateToStringISO(weekStart), dateToStringISO(weekEndExcl)]);
+	return queryRes.numSlots;
+}
+
 // this function create a new time slot, with the set of tables
 // for the set of table we have two options:
 // 1. we give in input a list of tables like [{ tableNumber: 1, totalSeats: 10 }, { tableNumber: 2, totalSeats: 5 }]
@@ -232,12 +254,8 @@ async function copyWeekSchedule(fromDate, toDates) {
 			const toWeekStart = stringISOToDate(toWeekStartStr);
 			const toWeekEndStr = dateToStringISO(addOneWeek(toWeekStart));
 
-			// check that no reservations are present for that week
-			const numReservations = await queryGet(`SELECT COUNT(*)
-				FROM reservations r NATURAL JOIN timeSlots t
-				WHERE t.startDateTime >= ? AND t.startDateTime < ?
-				AND r.cancelledAt IS NULL;`, [toWeekStartStr, toWeekEndStr]);
-
+			// check that no reservations are present in the weeks to remove (TODO: remove this check?)
+			const numReservations = await getWeekReservationsCount(toWeekStart);
 			if (numReservations > 0) {
 				throw new Error("There can't be no reservations for the weeks a schedule is copied to");
 			}
@@ -275,4 +293,5 @@ async function copyWeekSchedule(fromDate, toDates) {
 // TODO (later): deleteTimeSlot, updateTimeSlot
 
 export { TimeSlot, getTimeSlotById, getTimeSlotByStart, getAllTimeSlots,
-	checkSlotAvailability, createTimeSlot, updateTimeSlotMenu, getWeeksSchedule, copyWeekSchedule };
+	checkSlotAvailability, createTimeSlot, updateTimeSlotMenu, getWeeksSchedule,
+	copyWeekSchedule, getWeekReservationsCount, getWeekTimeslotsCount };

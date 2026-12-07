@@ -569,6 +569,7 @@
 							}
 						}
 					},
+					"400": { "$ref": "#/components/responses/BadRequest" },
 					"401": { "$ref": "#/components/responses/Unauthorized" },
 					"403": { "$ref": "#/components/responses/Forbidden" },
 					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
@@ -592,7 +593,7 @@
 				},
 				"responses": {
 					"201": {
-						"description": "Copy Successful",
+						"description": "Schedule copied successfully",
 						"content": {
 							"application/json": {
 								"schema": {"$ref": "#/components/schemas/Success" }
@@ -782,9 +783,9 @@
 			},
 			"LoginRequest": {
 				"type": "object",
-				"required": ["email", "password"],
+				"required": ["username", "password"],
 				"properties": {
-					"email": { "type": "string", "format": "email" },
+					"username": { "type": "string", "format": "email" },
 					"password": { "type": "string" }
 				}
 			},
@@ -945,7 +946,7 @@
 					"toDates": {
 						"type": "array", 
 						"items": {
-							"type": "string", "format": "date-time", "description": "Must be in the future"
+							"type": "string", "format": "date-time", "description": "Monday of week of this date must be in the future"
 						}
 					}
 				}
