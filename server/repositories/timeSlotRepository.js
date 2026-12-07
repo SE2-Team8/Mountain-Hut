@@ -257,7 +257,7 @@ async function copyWeekSchedule(fromDate, toDates) {
 			// check that no reservations are present in the weeks to remove (TODO: remove this check?)
 			const numReservations = await getWeekReservationsCount(toWeekStart);
 			if (numReservations > 0) {
-				throw new Error("There can't be no reservations for the weeks a schedule is copied to");
+				throw new Error("There must be no reservations for the weeks a schedule is pasted into");
 			}
 
 			// delete the timeslots for the copy to weeks (tables are handled by DB constraints)
@@ -273,7 +273,7 @@ async function copyWeekSchedule(fromDate, toDates) {
 				// add the timeslot with the modified dates
 				const queryRes = await queryRun(
 					`INSERT INTO timeSlots
-					(startDateTime, endDateTime) VALUES (?, ?)`,
+					(startDateTime, endDateTime, menu) VALUES (?, ?, ?)`,
 					[dateToStringISO(newStartTime), dateToStringISO(newEndTime)]
 				);
 
