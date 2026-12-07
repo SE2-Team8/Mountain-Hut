@@ -55,10 +55,29 @@ router.get('/availability',
     ]),
     wrapController(timeSlotController.getByStartAndPartySize));
 
+// get the information about schedule in a given weeks range
+router.get('/weekly-schedule',
+	requireRole("EMPLOYEE", "WARDEN"),
+    validator([
+        query('fromDate').exists("fromDate must be present").isISO8601().withMessage('fromDate parameter must be a valid ISO date'),
+        query('toDate').exists("toDate must be present").isISO8601().withMessage('toDate parameter must be a valid ISO date'),
+    ]),
+    wrapController(timeSlotController.getWeeksSchedule));
+
+// Get the timeslot that starts at a given date and time
 router.get('/:start',
     validator([
-        param('start').isISO8601().withMessage('Start parameter must be a valid date')
+        param('start').isISO8601().withMessage('Start parameter must be a valid ISO date')
     ]),
     wrapController(timeSlotController.getByStart));
+
+router.post('/copy-schedule',
+    requireRole("EMPLOYEE", "WARDEN"),
+    validator([
+        body('fromDate').isISO8601().withMessage('fromDate must be a valid ISO date'),
+        body('toDates').isArray({ min: 1 }).withMessage('toDates must contain at least 1 date').bail(),
+        body('toDates.*').isISO8601().withMessage('every date in toDates must be a valid ISO date'),
+    ]),
+    wrapController(timeSlotController.copySchedule));
 
 export default router;
