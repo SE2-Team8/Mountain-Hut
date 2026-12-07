@@ -5,6 +5,10 @@ vi.mock("../../repositories/timeSlotRepository.js", () => ({
   getTimeSlotByStart: vi.fn(),
   checkSlotAvailability: vi.fn(),
   getTimeSlotById: vi.fn(),
+  getWeeksSchedule: vi.fn(),
+  getWeekReservationsCount: vi.fn(),
+  getWeekTimeslotsCount: vi.fn(),
+  copyWeekSchedule: vi.fn(),
   createTimeSlot: vi.fn(),
     TimeSlot: vi.fn(function (timeSlotId, startDateTime, endDateTime, freeSeats) {
     this.timeSlotId = timeSlotId;
@@ -15,7 +19,7 @@ vi.mock("../../repositories/timeSlotRepository.js", () => ({
 }));
 vi.mock("../../utils/response.js", () => ({ responseSuccess: vi.fn(), responseError: vi.fn() }));
 
-import { createTimeSlot, getTimeSlotById, getAllTimeSlots, getTimeSlotByStart, checkSlotAvailability, TimeSlot } from "../../repositories/timeSlotRepository.js";
+import { createTimeSlot, getTimeSlotById, getAllTimeSlots, getTimeSlotByStart, checkSlotAvailability, TimeSlot, getWeeksSchedule, getWeekReservationsCount, getWeekTimeslotsCount, copyWeekSchedule } from "../../repositories/timeSlotRepository.js";
 import { responseError, responseSuccess } from "../../utils/response.js";
 import timeSlotController from "../../controllers/timeSlotController.js";
 
@@ -185,5 +189,156 @@ describe("timeSlotController.create - overlap logic", () => {
     // Nessun overlap: deve permettere la creazione!
     expect(createTimeSlot).toHaveBeenCalled();
     expect(responseSuccess.mock.calls[0][3]).toBe(201);
+  });
+});
+
+describe("timeSlotController.getWeeksSchedule", () => {
+  it("returns 200 and the schedule for a valid date range", async () => {
+    const res = {};
+    const fakeSchedule = [
+      { weekStartDate: "2027-03-08T00:00:00Z", hasTimeslots: true, hasReservations: false },
+	  { weekStartDate: "2027-03-15T00:00:00Z", hasTimeslots: false, hasReservations: false },
+    ];
+    getWeeksSchedule.mockResolvedValue(fakeSchedule);
+
+    await timeSlotController.getWeeksSchedule(
+      {
+        query: {
+          fromDate: "2027-03-10T12:00:00Z",
+          toDate: "2027-03-20T12:00:00Z",
+        },
+      },
+      res
+    );
+
+    expect(getWeeksSchedule).toHaveBeenCalledWith(
+      new Date("2027-03-10T12:00:00Z"),
+      new Date("2027-03-20T12:00:00Z")
+    );
+    expect(responseSuccess).toHaveBeenCalledWith(
+      res,
+      fakeSchedule,
+      "Schedule retrieved",
+      200
+    );
+    expect(responseError).not.toHaveBeenCalled();
+  });
+
+  it("answers 400 when fromDate is after toDate", async () => {
+    const res = {};
+
+    await timeSlotController.getWeeksSchedule(
+      {
+        query: {
+          fromDate: "2027-03-20T12:00:00Z",
+          toDate: "2027-03-10T12:00:00Z",
+        },
+      },
+      res
+    );
+
+    expect(getWeeksSchedule).not.toHaveBeenCalled();
+    expect(responseError).toHaveBeenCalledWith(
+      res,
+      null,
+      "toDate must be after fromDate",
+      400
+    );
+    expect(responseSuccess).not.toHaveBeenCalled();
+  });
+});
+
+describe("timeSlotController.copySchedule", () => {
+  it("copies the schedule to valid future weeks and answers 201", async () => {
+    const res = {};
+    getWeekTimeslotsCount.mockResolvedValue(3);
+    getWeekReservationsCount.mockResolvedValue(0);
+    copyWeekSchedule.mockResolvedValue();
+
+    const body = {
+      fromDate: "2028-03-08T12:00:00Z",
+      toDates: ["2028-03-18T10:00:00Z", "2028-03-31T10:00:00Z"],
+    };
+
+    await timeSlotController.copySchedule({ body }, res);
+
+    expect(getWeekTimeslotsCount).toHaveBeenCalledWith(new Date(body.fromDate));
+    expect(getWeekReservationsCount).toHaveBeenCalledTimes(2);
+    expect(copyWeekSchedule).toHaveBeenCalledTimes(1);
+    expect(responseSuccess).toHaveBeenCalledWith(
+      res,
+      null,
+      "Schedule copied successfuly",
+      201
+    );
+    expect(responseError).not.toHaveBeenCalled();
+  });
+
+  it("answers 404 when the source week has no timeslots", async () => {
+    const res = {};
+    getWeekTimeslotsCount.mockResolvedValue(0);
+
+    const body = {
+      fromDate: "2028-03-08T12:00:00Z",
+      toDates: ["2028-03-18T10:00:00Z"],
+    };
+
+    await timeSlotController.copySchedule({ body }, res);
+
+    expect(getWeekReservationsCount).not.toHaveBeenCalled();
+    expect(copyWeekSchedule).not.toHaveBeenCalled();
+    expect(responseError).toHaveBeenCalledWith(
+      res,
+      null,
+      "No timeslots to copy from the selected week",
+      404
+    );
+    expect(responseSuccess).not.toHaveBeenCalled();
+  });
+
+  it("answers 400 when any target week is in the past", async () => {
+    const res = {};
+    getWeekTimeslotsCount.mockResolvedValue(2);
+
+    const body = {
+      fromDate: "2028-03-08T12:00:00Z",
+      toDates: ["2028-03-31T12:00:00Z", "2020-03-18T10:00:00Z"],
+    };
+
+    await timeSlotController.copySchedule({ body }, res);
+
+    expect(getWeekReservationsCount).toHaveBeenCalledTimes(1);
+    expect(copyWeekSchedule).not.toHaveBeenCalled();
+    expect(responseError).toHaveBeenCalledWith(
+      res,
+      null,
+      "Every week to paste into must be in the future",
+      400
+    );
+    expect(responseSuccess).not.toHaveBeenCalled();
+  });
+
+  it("answers 409 when any target week already has reservations", async () => {
+    const res = {};
+    getWeekTimeslotsCount.mockResolvedValue(2);
+    getWeekReservationsCount
+      .mockResolvedValueOnce(0)
+      .mockResolvedValueOnce(1);
+
+    const body = {
+      fromDate: "2028-03-08T12:00:00Z",
+      toDates: ["2028-03-18T10:00:00Z", "2028-03-31T10:00:00Z"],
+    };
+
+    await timeSlotController.copySchedule({ body }, res);
+
+    expect(copyWeekSchedule).not.toHaveBeenCalled();
+    expect(responseError).toHaveBeenCalledWith(
+      res,
+      null,
+      "There must be no reservations for timeslots in the weeks to paste into",
+      409
+    );
+    expect(responseSuccess).not.toHaveBeenCalled();
   });
 });

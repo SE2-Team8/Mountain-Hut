@@ -8,7 +8,7 @@ vi.mock("../../utils/query.js", () => ({
 }));
 
 import { queryAll, queryGet, queryRun } from "../../utils/query.js";
-import { getAllTimeSlots, getTimeSlotByStart, getTimeSlotById, checkSlotAvailability, createTimeSlot } from "../../repositories/timeSlotRepository.js";
+import { getAllTimeSlots, getTimeSlotByStart, getTimeSlotById, checkSlotAvailability, getWeeksSchedule, getWeekReservationsCount, getWeekTimeslotsCount, createTimeSlot, copyWeekSchedule } from "../../repositories/timeSlotRepository.js";
 import { stringISOToDate } from "../../utils/dateTimeFormatter.js";
 
 const rows = [
@@ -213,5 +213,200 @@ describe("createTimeSlot", () => {
 	});
 
     expect(createdTables()).toEqual(expectedTables);
+  });
+});
+
+describe("getWeeksSchedule", () => {
+  
+  it("returns all weeks in range with correct timeslot and reservation flags", async () => {
+    const fromDate = new Date("2027-03-10T12:00:00Z");
+    const toDate = new Date("2027-03-24T12:00:00Z");
+
+    queryAll.mockResolvedValue([
+      { timeSlotId: 1, startDateTime: "2027-03-11T12:00:00Z", numReservations: 2 },
+      { timeSlotId: 2, startDateTime: "2027-03-25T18:00:00Z", numReservations: 0 },
+    ]);
+
+    const schedule = await getWeeksSchedule(fromDate, toDate);
+
+    expect(queryAll).toHaveBeenCalledTimes(1);
+    expect(queryAll.mock.calls[0][1]).toEqual([
+      "2027-03-08T00:00:00Z",
+      "2027-03-29T00:00:00Z",
+    ]);
+
+    expect(schedule).toEqual([
+      {
+        weekStartDate: "2027-03-08T00:00:00Z",
+        hasTimeslots: true,
+        hasReservations: true,
+      },
+      {
+        weekStartDate: "2027-03-15T00:00:00Z",
+        hasTimeslots: false,
+        hasReservations: false,
+      },
+      {
+        weekStartDate: "2027-03-22T00:00:00Z",
+        hasTimeslots: true,
+        hasReservations: false,
+      },
+    ]);
+  });
+
+  it("returns error because fromDate > toDate", async () => {
+    const toDate = new Date("2027-03-10T12:00:00Z");
+    const fromDate = new Date("2027-03-24T12:00:00Z");
+
+    await expect(getWeeksSchedule(fromDate, toDate)).rejects.toThrow(
+      "fromDate must be before toDate"
+    );
+
+    expect(queryAll).not.toHaveBeenCalled();
+  });
+});
+
+describe("getWeekReservationsCount", () => {
+
+  it("returns correct number of reservations", async () => {
+    const date = new Date("2027-03-11T12:00:00Z");
+    queryGet.mockResolvedValue({ numReservations: 2});
+
+    const count = await getWeekReservationsCount(date);
+
+    expect(queryGet).toHaveBeenCalledTimes(1);
+    expect(count).toBe(2);
+    expect(queryGet.mock.calls[0][1]).toEqual(["2027-03-08T00:00:00Z", "2027-03-15T00:00:00Z"]);
+  });
+});
+
+describe("getWeekTimeslotsCount", () => {
+
+  it("returns correct number of time slots", async () => {
+    const date = new Date("2027-03-11T12:00:00Z");
+    queryGet.mockResolvedValue({ numSlots: 2});
+
+    const count = await getWeekTimeslotsCount(date);
+
+    expect(queryGet).toHaveBeenCalledTimes(1);
+    expect(count).toBe(2);
+    expect(queryGet.mock.calls[0][1]).toEqual(["2027-03-08T00:00:00Z", "2027-03-15T00:00:00Z"]);
+  });
+});
+
+describe("copyWeekSchedule", () => {
+
+  const fromDate = new Date("2027-03-10T12:00:00Z");
+  
+  const targetDates = [
+    new Date("2027-03-18T10:00:00Z"),
+    new Date("2027-03-31T10:00:00Z")
+  ];
+
+  const sourceSlots = [
+    {
+      timeSlotId: 10,
+      startDateTime: "2027-03-10T12:30:00Z",
+      endDateTime: "2027-03-10T14:30:00Z",
+    },
+    {
+      timeSlotId: 11,
+      startDateTime: "2027-03-11T19:00:00Z",
+      endDateTime: "2027-03-11T21:00:00Z",
+    },
+  ];
+
+  it("deletes target week slots and copies source slots and tables with shifted dates", async () => {
+    queryAll.mockResolvedValue(sourceSlots);
+    queryGet.mockResolvedValue({ numReservations: 0 });
+    let nextSlotId = 100;
+    queryRun.mockImplementation(async (sql) => {
+      if (sql.includes("INSERT INTO timeSlots")){
+        nextSlotId += 1;
+        return { lastID: nextSlotId };
+      }
+      return {};
+    });
+    
+    await copyWeekSchedule(fromDate, targetDates);
+
+    // Reads source week's time slots only once
+    expect(queryAll).toHaveBeenCalledTimes(1);
+    expect(queryAll.mock.calls[0][1]).toEqual([
+      "2027-03-08T00:00:00Z",
+      "2027-03-15T00:00:00Z",
+    ]);
+
+    // Deletes the existent slots of both destination weeks
+    const deletes = writes("DELETE FROM timeSlots");
+    expect(deletes).toHaveLength(2);
+    expect(deletes.map(([, params]) => params)).toEqual([
+      ["2027-03-15T00:00:00Z", "2027-03-22T00:00:00Z"],
+      ["2027-03-29T00:00:00Z", "2027-04-05T00:00:00Z"],
+    ]);
+
+    // Inserts 2 slots for each of the two weeks with the new dates
+    const slotInserts = writes("INSERT INTO timeSlots");
+    expect(slotInserts).toHaveLength(4);
+    expect(slotInserts.map(([, params]) => params)).toEqual([
+      
+      ["2027-03-17T12:30:00Z", "2027-03-17T14:30:00Z"],
+      ["2027-03-18T19:00:00Z", "2027-03-18T21:00:00Z"],
+      
+      ["2027-03-31T12:30:00Z", "2027-03-31T14:30:00Z"],
+      ["2027-04-01T19:00:00Z", "2027-04-01T21:00:00Z"],
+    ]);
+
+    // Copy the table assignements to the 4 new slots
+    const tableInserts = writes("INSERT INTO tables");
+    expect(tableInserts).toHaveLength(4);
+    expect(tableInserts.map(([, params]) => params)).toEqual([
+      [101, 10],
+      [102, 11],
+      [103, 10],
+      [104, 11],
+    ]);
+  });
+
+  it("deduplicates target dates that fall in the same week while copying to multiple weeks", async () => {
+    queryAll.mockResolvedValue([sourceSlots[0]]);
+    queryGet.mockResolvedValue({ numReservations: 0 });
+    queryRun.mockResolvedValue({ lastID: 200 });
+
+    // 3 dates in input: first 2 falls into the same week, the third one into another week
+    await copyWeekSchedule(fromDate, [
+      new Date("2027-03-16T09:00:00Z"),
+      new Date("2027-03-20T18:00:00Z"),
+      new Date("2027-03-31T09:00:00Z"),
+    ]);
+
+    expect(writes("DELETE FROM timeSlots")).toHaveLength(2);
+    expect(writes("INSERT INTO timeSlots")).toHaveLength(2);
+  });
+
+  it("throws an error if any of the target weeks already has reservations", async () => {
+    queryAll.mockResolvedValue(sourceSlots);
+    queryGet
+      .mockResolvedValueOnce({ numReservations: 0 }) // settimana 1 libera
+      .mockResolvedValueOnce({ numReservations: 2 }); // settimana 2 occupata
+    queryRun.mockResolvedValue({ lastID: 300 });
+
+    await expect(
+      copyWeekSchedule(fromDate, targetDates)
+    ).rejects.toThrow(
+      "There can't be no reservations for the weeks a schedule is copied to"
+    );
+  });
+
+  it("clears all target weeks without inserting anything when the source week is empty", async () => {
+    queryAll.mockResolvedValue([]);
+    queryGet.mockResolvedValue({ numReservations: 0 });
+    queryRun.mockResolvedValue({});
+
+    await copyWeekSchedule(fromDate, targetDates);
+
+    expect(writes("DELETE FROM timeSlots")).toHaveLength(2);
+    expect(writes("INSERT INTO timeSlots")).toHaveLength(0);
+    expect(writes("INSERT INTO tables")).toHaveLength(0);
   });
 });
