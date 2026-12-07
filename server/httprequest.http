@@ -2,7 +2,7 @@ POST http://localhost:3001/api/auth/login
 content-type: application/json
 
 {
-    "username": "r0ssi.mari0.se2.1998@gmail.com",
+    "username": "gio.ilMucia@gmail.com",
     "password": "libellula"
 }
 
@@ -57,7 +57,10 @@ content-Type: application/json
     }]
 }
 ### 
-GET http://localhost:3001/api/timeslots/availability?start=2027-03-10T12:30:00.000Z&partySize=10
+GET http://localhost:3001/api/timeslots?from=2027-05-01T00:00:00.000Z&to=2027-05-31T23:59:59.000Z
+
+###
+GET http://localhost:3001/api/timeslots/availability?start=2027-05-10T20:30:00.000Z&partySize=10
 
 ###
 GET http://localhost:3001/api/reservations/
@@ -66,6 +69,7 @@ GET http://localhost:3001/api/reservations/
 GET http://localhost:3001/api/users/search?   rossi  
 
 ###
+#create new timeslot option A
 POST http://localhost:3001/api/timeslots
 content-Type: application/json
 
@@ -75,5 +79,46 @@ content-Type: application/json
     "tables":[{
         "tableNumber":1,
         "totalSeats":1
+    }],
+    "menuText": "Menu iniziale di test"
+}
+
+###
+# Create a timeslot from an existing one (option B)
+POST http://localhost:3001/api/timeslots
+content-Type: application/json
+
+{
+    "startDateTime": "2027-05-12T20:30:00.000Z",
+    "endDateTime": "2027-05-12T21:30:00.000Z",
+    "tablesCopyFromTimeSlotId": "1",
+    "tables":[{
+        "tableNumber":1,
+        "totalSeats":1
     }]
+}
+
+###
+PATCH http://localhost:3001/api/timeslots/2027-05-10T20:30:00.000Z
+content-Type: application/json
+
+{
+    "menuText": "Menu aggiornato di test"
+}
+
+###
+
+PATCH http://localhost:3001/api/timeslots/2027-05-10T20:30:00.000Z
+content-Type: application/json
+
+{
+    "menuDeleted": true
+}
+
+###
+PATCH http://localhost:3001/api/timeslots/2027-05-10T20:30:00.000Z
+content-Type: application/json
+
+{
+    "menuDeleted": false
 }

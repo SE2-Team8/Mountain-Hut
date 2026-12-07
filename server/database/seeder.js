@@ -71,7 +71,8 @@ const slots = [
 	{
 		// March 10, 2027, UTC 12:30:00 -> 14:30:00
 		startDateTime: new Date(Date.UTC(2027, 2, 10, 12, 30, 0)), 
-		endDateTime: new Date(Date.UTC(2027, 2, 10, 14, 30, 0))
+		endDateTime: new Date(Date.UTC(2027, 2, 10, 14, 30, 0)),
+		menu: "<h3>Menu of the day</h3><ul><li>Polenta with cheese</li><li>Apple Strudel</li></ul>"
 	},
 	{
 		// March 10, 2027, UTC 18:30:00 -> 19:30:00
@@ -108,10 +109,11 @@ const slots = [
 db.serialize(() => {
     slots.forEach((slot) => {
         db.run(
-            `INSERT INTO timeSlots (startDateTime, endDateTime) VALUES (?, ?)`,
+            `INSERT INTO timeSlots (startDateTime, endDateTime, menu) VALUES (?, ?, ?)`,
             [
 				dateToStringISO(slot.startDateTime),
 				dateToStringISO(slot.endDateTime),
+				slot.menu ?? null,
 			]
         );
     });

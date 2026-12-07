@@ -1,4 +1,4 @@
-import { getTimeSlotByStart, checkSlotAvailability, getAllTimeSlots, getTimeSlotById, createTimeSlot } from "../repositories/timeSlotRepository.js";
+import { getTimeSlotByStart, checkSlotAvailability, getAllTimeSlots, getTimeSlotById, createTimeSlot, updateTimeSlotMenu } from "../repositories/timeSlotRepository.js";
 import { responseError, responseSuccess } from "../utils/response.js";
 
 
@@ -30,18 +30,32 @@ const timeSlotController = {
     },
 
     create: async (req, res) => {
-        const { startDateTime, endDateTime, tables, copyFromTimeSlotId } = req.body;
+        const {
+            startDateTime, endDateTime, tables, tablesCopyFromTimeSlotId,
+            menuText, menuCopyFromTimeSlotId
+        } = req.body;
         const from = new Date(startDateTime);
         const to = new Date(endDateTime);
-        if ((tables!==undefined) && (copyFromTimeSlotId !==undefined)) 
+        if ((tables !== undefined) === (tablesCopyFromTimeSlotId !== undefined) ||
+            (menuText !== undefined) === (menuCopyFromTimeSlotId !== undefined))
             return responseError(res, null, "Only one choice allowed", 422);
-        if (from.getTime() < Date.now())
-            return responseError(res, null, "A time slot cannot start in the past", 400);
+        if (from.getTime() <= Date.now())
+            return responseError(res, null, "A time slot must start in the future", 400);
 
-        if (copyFromTimeSlotId !== undefined) { // if the employee chooses to copy, the source slot must exist
-            const source = await getTimeSlotById(copyFromTimeSlotId);
+        if (tablesCopyFromTimeSlotId !== undefined) {
+            const source = await getTimeSlotById(tablesCopyFromTimeSlotId);
             if (!source)
-                return responseError(res, null, `Time slot ${copyFromTimeSlotId} not found`, 404)
+                return responseError(res, null, `Time slot ${tablesCopyFromTimeSlotId} not found`, 404)
+        }
+
+        let menu = menuText;
+        if (menuCopyFromTimeSlotId !== undefined) {
+            const source = await getTimeSlotById(menuCopyFromTimeSlotId);
+            if (!source)
+                return responseError(res, null, `Time slot ${menuCopyFromTimeSlotId} not found`, 404);
+            if (source.menu === undefined)
+                return responseError(res, null, `Time slot ${menuCopyFromTimeSlotId} has no menu to copy`, 400);
+            menu = source.menu;
         }
 
         const existing = await getTimeSlotByStart(from);
@@ -62,13 +76,50 @@ const timeSlotController = {
         }
 
         try {
-            const timeSlotId = await createTimeSlot(from, to, tables ?? null, copyFromTimeSlotId ?? null);
+            const timeSlotId = await createTimeSlot(
+                from, to, tables ?? null, tablesCopyFromTimeSlotId ?? null, menu
+            );
             return responseSuccess(res, { timeSlotId }, "Time slot created", 201);
         } catch (err) {
             if (err.code === "SQLITE_CONSTRAINT" && /startDateTime/.test(err.message))
                 return responseError(res, null, "A time slot starting at that time already exists", 409);
             throw err;
         }
+    },
+
+    updateMenu: async (req, res) => {
+        const { menuText, menuCopyFromTimeSlotId, menuDeleted } = req.body;
+        const changes = [menuText, menuCopyFromTimeSlotId, menuDeleted]
+            .filter((value) => value !== undefined);
+        if (changes.length !== 1)
+            return responseError(res, null, "Provide exactly one menu change", 422);
+        if (menuDeleted !== undefined && menuDeleted !== true)
+            return responseError(res, null, "menuDeleted must be true", 422);
+
+        const start = new Date(req.params.start);
+        const slot = await getTimeSlotByStart(start);
+        if (!slot)
+            return responseError(res, null, `Time slot starting on ${start} not found`, 404);
+        if (slot.startDateTime.getTime() <= Date.now())
+            return responseError(res, null, "A menu can only be changed before its time slot", 409);
+
+        let menu = menuText;
+        if (menuCopyFromTimeSlotId !== undefined) {
+            const source = await getTimeSlotById(menuCopyFromTimeSlotId);
+            if (!source)
+                return responseError(res, null, `Time slot ${menuCopyFromTimeSlotId} not found`, 404);
+            if (source.menu === undefined)
+                return responseError(res, null, `Time slot ${menuCopyFromTimeSlotId} has no menu to copy`, 400);
+            menu = source.menu;
+        } else if (menuDeleted === true) {
+            menu = null;
+        }
+
+        const updated = await updateTimeSlotMenu(start, menu);
+        if (!updated)
+            return responseError(res, null, "A menu can only be changed before its time slot", 409);
+
+        return responseSuccess(res, null, "Menu updated");
     }
 };
 

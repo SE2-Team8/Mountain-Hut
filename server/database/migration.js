@@ -26,7 +26,8 @@ function createDBTables() {
 	`CREATE TABLE IF NOT EXISTS timeSlots (
 		timeSlotId INTEGER PRIMARY KEY AUTOINCREMENT,
 		startDateTime TEXT UNIQUE NOT NULL,
-		endDateTime TEXT NOT NULL
+		endDateTime TEXT NOT NULL,
+		menu TEXT
 	)`,
 	`CREATE TABLE IF NOT EXISTS reservations (
 		reservId INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -18,18 +18,26 @@ router.get('/',
 // Create a time slot with either a table list or another time slot's table list.
 router.post('/',
     requireRole("EMPLOYEE", "WARDEN"),
-    checkAllowedFields(["startDateTime", "endDateTime", "tables", "copyFromTimeSlotId"]),
+    checkAllowedFields([
+        "startDateTime", "endDateTime",
+        "tables", "tablesCopyFromTimeSlotId",
+        "menuText", "menuCopyFromTimeSlotId"
+    ]),
     validator([
         body('startDateTime').isISO8601().withMessage('startDateTime must be a valid ISO date'),
         body('endDateTime').isISO8601().withMessage('endDateTime must be a valid ISO date').bail()
             .custom((end, { req }) => new Date(end) > new Date(req.body.startDateTime))
             .withMessage('endDateTime must be after startDateTime'),
 
-        body('tables').custom((_, { req }) => {
+        body().custom((_, { req }) => {
             const hasTables = req.body.tables !== undefined;
-            const hasCopy = req.body.copyFromTimeSlotId !== undefined;
-            if (hasTables === hasCopy)
-                throw new Error('Provide exactly one of the tables or copyFromTimeSlotId');
+            const hasTablesCopy = req.body.tablesCopyFromTimeSlotId !== undefined;
+            const hasMenuText = req.body.menuText !== undefined;
+            const hasMenuCopy = req.body.menuCopyFromTimeSlotId !== undefined;
+            if (hasTables === hasTablesCopy)
+                throw new Error('Provide exactly one of tables or tablesCopyFromTimeSlotId');
+            if (hasMenuText === hasMenuCopy)
+                throw new Error('Provide exactly one of menuText or menuCopyFromTimeSlotId');
             return true;
         }),
 
@@ -42,8 +50,13 @@ router.post('/',
         body('tables.*.totalSeats').isInt({ min: 1 }).withMessage('totalSeats must be an integer grater than 0').toInt(),
 
         // Option B: copy the tables from another time slot.
-        body('copyFromTimeSlotId').optional()
-            .isInt({ min: 1 }).withMessage('copyFromTimeSlotId must be an integer greater than 0').toInt()
+        body('tablesCopyFromTimeSlotId').optional()
+            .isInt({ min: 1 }).withMessage('tablesCopyFromTimeSlotId must be an integer greater than 0').toInt(),
+
+        body('menuText').optional()
+            .isString().withMessage('menuText must be a string'),
+        body('menuCopyFromTimeSlotId').optional()
+            .isInt({ min: 1 }).withMessage('menuCopyFromTimeSlotId must be an integer greater than 0').toInt()
     ]),
     wrapController(timeSlotController.create));
 
@@ -60,5 +73,19 @@ router.get('/:start',
         param('start').isISO8601().withMessage('Start parameter must be a valid date')
     ]),
     wrapController(timeSlotController.getByStart));
+
+router.patch('/:start',
+    requireRole("EMPLOYEE", "WARDEN"),
+    checkAllowedFields(["menuText", "menuCopyFromTimeSlotId", "menuDeleted"]),
+    validator([
+        param('start').isISO8601().withMessage('Start parameter must be a valid date'),
+        body('menuText').optional()
+            .isString().withMessage('menuText must be a string'),
+        body('menuCopyFromTimeSlotId').optional()
+            .isInt({ min: 1 }).withMessage('menuCopyFromTimeSlotId must be an integer greater than 0').toInt(),
+        body('menuDeleted').optional()
+            .isBoolean().withMessage('menuDeleted must be a boolean')
+    ]),
+    wrapController(timeSlotController.updateMenu));
 
 export default router;

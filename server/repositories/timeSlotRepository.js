@@ -3,11 +3,12 @@ import { dateToStringISO, stringISOToDate } from "../utils/dateTimeFormatter.js"
 import { getAvailableTables } from "./reservationRepository.js";
 import { addOneWeek, changeDateWeek, getStartOfWeek } from "../utils/dateConversions.js";
 
-function TimeSlot(timeSlotId, startDateTime, endDateTime, freeSeats) {
+function TimeSlot(timeSlotId, startDateTime, endDateTime, freeSeats, menu) {
 	this.timeSlotId = timeSlotId
 	this.startDateTime = startDateTime;
 	this.endDateTime = endDateTime;
 	this.freeSeats = freeSeats? freeSeats : 0 // if null, no free seats;
+	if (menu !== null && menu !== undefined) this.menu = menu;
 }
 
 // returns the timeslot with the given id, or null if not found
@@ -24,7 +25,8 @@ async function getTimeSlotById(timeSlotId) {
 		row.timeSlotId,
 		stringISOToDate(row.startDateTime),
 		stringISOToDate(row.endDateTime),
-		row.freeSeats
+		row.freeSeats,
+		row.menu
 	);
 }
 
@@ -43,14 +45,15 @@ async function getTimeSlotByStart(startDateTime) {
 		slotRow.timeSlotId,
 		stringISOToDate(slotRow.startDateTime),
 		stringISOToDate(slotRow.endDateTime),
-		slotRow.freeSeats
+		slotRow.freeSeats,
+		slotRow.menu
 	);
 }
 
 // returns all the timeslots. This method can also filter on a given dateTime range (both extremes included)
 async function getAllTimeSlots(from = null, to = null) {
     const slotRows = await queryAll(
-		`SELECT timeSlots.timeSlotId, startDateTime, endDateTime,
+		`SELECT timeSlots.timeSlotId, startDateTime, endDateTime, menu,
 		SUM(freeSeats) AS freeSeats
 		FROM timeSlots NATURAL LEFT OUTER JOIN tables
 		GROUP BY timeSlots.timeSlotId`);
@@ -59,7 +62,8 @@ async function getAllTimeSlots(from = null, to = null) {
 		slotRow.timeSlotId,
 		stringISOToDate(slotRow.startDateTime),
 		stringISOToDate(slotRow.endDateTime),
-		slotRow.freeSeats
+		slotRow.freeSeats,
+		slotRow.menu
 	));
 
 	// filter to dateTime range
@@ -86,12 +90,14 @@ function checkSlotAvailability(timeSlotId, partySize) {
 		if (!slot) return null;
 
 		const selected = await getAvailableTables(timeSlotId, Number(partySize));
-		return {
+		const availability = {
 			available: selected.length > 0,
 			freeSeats: slot.freeSeats,
 			tables: selected.map(({ tableNumber, seatsToTake }) => ({ tableNumber, seatsToTake }))
 				.sort((a, b) => a.tableNumber - b.tableNumber),
 		};
+		if (slot.menu !== undefined) availability.menu = slot.menu;
+		return availability;
 	});
 }
 
@@ -154,14 +160,14 @@ async function getWeeksSchedule(fromDateIncl, toDateIncl) {
 // 2. we give in input a timeSlotId from which we will copy the table set
 // be aware that both inputs cannot be null together
 // and if they are bot not null, the timeSlotIdCopy will be used, not the tableList
-async function createTimeSlot(from, to, tableList = null, timeSlotIdCopy = null){
+async function createTimeSlot(from, to, tableList = null, timeSlotIdCopy = null, menu = null){
 	return await withTransaction(async () => {
 		if (!tableList && !timeSlotIdCopy) throw new Error("Both tableList or timeSLotIdCopy cannot be empty together");
 
 		const queryRes = await queryRun(
 			`INSERT INTO timeSlots
-			(startDateTime, endDateTime) VALUES (?, ?)`,
-			[dateToStringISO(from), dateToStringISO(to)]
+			(startDateTime, endDateTime, menu) VALUES (?, ?, ?)`,
+			[dateToStringISO(from), dateToStringISO(to), menu]
 		);
 		const timeSlotId = queryRes.lastID;
 
@@ -192,6 +198,15 @@ async function createTimeSlot(from, to, tableList = null, timeSlotIdCopy = null)
 		}
 		return timeSlotId;
 	});
+}
+
+async function updateTimeSlotMenu(startDateTime, menu, now = new Date()) {
+	const result = await queryRun(
+		`UPDATE timeSlots SET menu = ?
+		WHERE startDateTime = ? AND startDateTime > ?`,
+		[menu, dateToStringISO(startDateTime), dateToStringISO(now)]
+	);
+	return result.changes > 0;
 }
 
 // copies the schedule from the week containing fromDate to each week contained in the toDates list.
@@ -260,4 +275,4 @@ async function copyWeekSchedule(fromDate, toDates) {
 // TODO (later): deleteTimeSlot, updateTimeSlot
 
 export { TimeSlot, getTimeSlotById, getTimeSlotByStart, getAllTimeSlots,
-	checkSlotAvailability, createTimeSlot, getWeeksSchedule, copyWeekSchedule };
+	checkSlotAvailability, createTimeSlot, updateTimeSlotMenu, getWeeksSchedule, copyWeekSchedule };
