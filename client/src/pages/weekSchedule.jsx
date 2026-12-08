@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { Plus, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, ChevronLeft, ChevronRight, Copy } from "lucide-react";
 import api from "@/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,6 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import CopyWeekSchedule from "@/components/ui/copyWeekSchedule";
 
 function getWeekDays(weekStart) {
     return Array.from({ length: 7 }, (_, i) => {
@@ -45,6 +46,7 @@ function PageWeeklySchedule() {
     const isCurrentWeek = toUtcDateKey(targetWeek[0]) === toUtcDateKey(currentWeekStart);
     const [weekSlots, setWeekSlots] = useState([]);
     const [selectedSlot, setSelectedSlot] = useState(null);
+    const [copyOpen, setCopyOpen] = useState(false);
 
     const fetchTimeSlots = useCallback(async (from, to, isCurrent = () => true) => {
         try {
@@ -188,6 +190,25 @@ function PageWeeklySchedule() {
                     </div>
                 </CardContent>
             </Card>
+
+            <div className="mt-6 flex flex-col items-center gap-2">
+                <Button size="lg" className="w-auto px-6" variant={copyOpen ? "secondary" : "default"}
+                    disabled={weekSlots.length === 0}
+                    onClick={() => setCopyOpen((open) => !open)}>
+                    <Copy />{copyOpen ? "Hide copy schedule" : "Copy this week's schedule"}
+                </Button>
+                {weekSlots.length === 0 && (
+                    <p className="text-sm text-muted-foreground">There are no time slots to copy in this week.</p>
+                )}
+            </div>
+
+            {copyOpen && weekSlots.length > 0 && (
+                <CopyWeekSchedule
+                    key={toUtcDateKey(targetWeek[0])}
+                    sourceWeekStart={targetWeek[0]}
+                    onClose={() => setCopyOpen(false)}
+                />
+            )}
 
             <AlertDialog
                 open={Boolean(selectedSlot)}
