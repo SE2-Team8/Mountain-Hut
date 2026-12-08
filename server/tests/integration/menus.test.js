@@ -412,11 +412,21 @@ describe("PATCH /api/timeslots/:start - change the menu of a slot", () => {
 			expect(await storedMenus()).toEqual(before);
 		});
 
-		it("422 when the request has no body", async () => {
+		it("400 when the request has no body, and the menu is unchanged", async () => {
 			const agent = await loginEmployee();
 			const res = await agent.patch(path(S2));
 
-			expect(res.status).toBe(422);
+			expect(res.status).toBe(400);
+			expectEnvelope(res, false);
+			expect(await storedMenu(S2)).toBe(MENU_B);
+		});
+
+		it("400 when the body is an array, and the menu is unchanged", async () => {
+			const agent = await loginEmployee();
+			const res = await agent.patch(path(S2)).send([{ menuText: MENU_C }]);
+
+			expect(res.status).toBe(400);
+			expectEnvelope(res, false);
 			expect(await storedMenu(S2)).toBe(MENU_B);
 		});
 
