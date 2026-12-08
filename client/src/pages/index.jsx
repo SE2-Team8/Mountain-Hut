@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { ArrowRight, CalendarCheck, ClipboardList, LogIn, MapPin, Mountain, Phone, Route, Search, Users, Utensils, PhoneCall, UserRoundPlus } from "lucide-react";
+import { ArrowRight, CalendarCheck, ClipboardList, LogIn, MapPin, Mountain, Phone, Route, Search, Users, Utensils, PhoneCall, UserRoundPlus, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import useUserStore from "@/store/user";
@@ -41,6 +41,12 @@ const STAFF_ACTIONS = [
         icon: UserRoundPlus,
         title: "Create a new hiker",
         text: "Create an account for a hiker. They will receive an email to set their password."
+    },
+    {
+        to: "/weekly-schedule",
+        icon: Calendar,
+        title: "See weekly schedules",
+        text: "Check the weekly schedules to organize the staff's work."
     }
 ];
 

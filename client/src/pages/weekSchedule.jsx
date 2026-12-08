@@ -1,0 +1,258 @@
+import { useState, useEffect, useCallback } from "react";
+import { Plus, ChevronLeft, ChevronRight } from "lucide-react";
+import api from "@/api";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { getLocalDateValue, getWeekRange, formatWeekDate } from "@/utils/date";
+import { Link } from "react-router";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
+function getWeekDays(weekStart) {
+    return Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(weekStart);
+        d.setUTCDate(d.getUTCDate() + i);
+        return d;
+    });
+};
+
+function toUtcDateKey(date) {
+    return new Date(date).toISOString().slice(0, 10);
+};
+
+function formatTime(date) {
+    return new Intl.DateTimeFormat("en-US", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+        timeZone: "UTC",
+    }).format(new Date(date));
+};
+
+function PageWeeklySchedule() {
+    const [targetDay, setTargetDay] = useState(() => new Date());
+    const targetWeek = getWeekRange(targetDay);
+    const currentWeekStart = getWeekRange(new Date())[0];
+    const isCurrentWeek = toUtcDateKey(targetWeek[0]) === toUtcDateKey(currentWeekStart);
+    const [weekSlots, setWeekSlots] = useState([]);
+    const [selectedSlot, setSelectedSlot] = useState(null);
+
+    const fetchTimeSlots = useCallback(async (from, to, isCurrent = () => true) => {
+        try {
+            const response = await api.timeslots.getAll({
+                from: from.toISOString(),
+                to: to.toISOString(),
+            });
+
+            if (!isCurrent()) return;
+
+            if (response?.success && Array.isArray(response.data)){
+                setWeekSlots(response.data)
+            } else {
+                setWeekSlots([]);
+            }
+        } catch {
+            if (isCurrent()) setWeekSlots([]);
+        }
+    }, []);
+
+    useEffect(() => {
+        let active = true;
+        fetchTimeSlots(targetWeek[0], targetWeek[1], () => active);
+        return () => { active = false; };
+    }, [targetDay, fetchTimeSlots])
+
+    const days = getWeekDays(targetWeek[0]);
+
+    const todayKey = getLocalDateValue();
+
+    const slotsByDay = weekSlots.reduce((acc, slot) => {
+        const key = toUtcDateKey(slot.startDateTime);
+        if (!acc[key]) acc[key] = [];
+        acc[key].push(slot);
+        return acc;
+    }, {});
+
+    return (
+        <section className="mx-auto max-w-7xl py-8">
+            <Card className="border-white/70 bg-card/95 shadow-xl shadow-black/5 backdrop-blur-sm">
+                <CardContent className="py-4">
+                    <div className="flex items-center justify-center gap-4">
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            aria-label="Previous week"
+                            onClick={() => {
+                                const d = new Date(targetDay);
+                                d.setUTCDate(d.getUTCDate() - 7);
+                                setTargetDay(d);
+                            }}
+                        >
+                            <ChevronLeft className="size-4" />
+                        </Button>
+
+                        <span className="text-base font-semibold text-foreground sm:text-lg">
+                            {formatWeekDate(targetWeek[0])}{" - "}{formatWeekDate(targetWeek[1])}
+                        </span>
+
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            aria-label="Next week"
+                            onClick={() => {
+                                const d = new Date(targetDay);
+                                d.setUTCDate(d.getUTCDate() + 7);
+                                setTargetDay(d);
+                            }}
+                        >
+                            <ChevronRight className="size-4" />
+                        </Button>
+
+                        <Button
+                            disabled={isCurrentWeek}
+                            className="ml-2 text-base font-semibold"
+                            onClick={() => setTargetDay(new Date())}
+                        >
+                            Today
+                        </Button>
+                    </div>
+
+                    <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-7">
+                        {days.map((day) => {
+                            const dayKey = toUtcDateKey(day);
+                            const daySlots = (slotsByDay[dayKey] ?? []).sort(
+                                (a, b) => new Date(a.startDateTime) - new Date(b.startDateTime)
+                            );
+
+                            const dayName = new Intl.DateTimeFormat("en-US", {
+                                weekday: "short",
+                                timeZone: "UTC",
+                            }).format(day);
+
+                            const dayNumber = new Intl.DateTimeFormat("en-US", {
+                                day: "numeric",
+                                month: "short",
+                                timeZone: "UTC",
+                            }).format(day);
+
+                            return (
+                                <div key={dayKey} className="flex min-h-64 flex-col rounded-xl border bg-background/60 p-3">
+                                    {/* Column header */}
+                                    <div className="mb-4 border-b pb-3 text-center">
+                                        <p className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{dayName}</p>
+                                        <p className="text-base font-bold">{dayNumber}</p>
+                                    </div>
+
+                                    {/* Time slots list for the day */}
+                                    <div className="flex flex-1 flex-col gap-3">
+                                        {
+                                            daySlots.map((slot) => (
+                                            <Button
+                                                key={slot.timeSlotId}
+                                                type="button"
+                                                variant="outline"
+                                                className="h-auto min-h-16 w-full justify-center py-4 text-sm font-semibold xl:text-base"
+                                                onClick={() => setSelectedSlot(slot)}
+                                            >
+                                                {formatTime(slot.startDateTime)}{" - "}{formatTime(slot.endDateTime)}
+                                            </Button>
+                                            ))
+                                        }
+
+                                        {dayKey >= todayKey && (
+                                            <div className="flex gap-3">
+                                                <Button type="button" variant="outline" asChild>
+                                                    <Link
+                                                        to={`/capacity?${new URLSearchParams({ date: dayKey })}`}
+                                                        viewTransition
+                                                        aria-label={`Create time slot on ${dayKey}`}
+                                                    >
+                                                        <Plus />
+                                                    </Link>
+                                                </Button>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </CardContent>
+            </Card>
+
+            <AlertDialog
+                open={Boolean(selectedSlot)}
+                onOpenChange={(open) => {
+                    if (!open) setSelectedSlot(null);
+                }}
+            >
+                <AlertDialogContent className="sm:max-w-lg">
+                    {selectedSlot && (
+                    <>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle className="text-2xl">Time slot details</AlertDialogTitle>
+                            <AlertDialogDescription className="text-base">
+                                {formatWeekDate(new Date(selectedSlot.startDateTime))}
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+
+                        <dl className="grid gap-4 py-2 sm:grid-cols-2">
+                            <div>
+                                <dt className="text-base text-foreground">Start time</dt>
+                                <dd className="text-lg font-semibold text-muted-foreground">
+                                {formatTime(selectedSlot.startDateTime)}
+                                </dd>
+                            </div>
+
+                            <div>
+                                <dt className="text-base text-foreground">End time</dt>
+                                <dd className="text-lg font-semibold text-muted-foreground">
+                                {formatTime(selectedSlot.endDateTime)}
+                                </dd>
+                            </div>
+
+                            <div>
+                                <dt className="text-base text-foreground">Free seats</dt>
+                                <dd className="text-lg font-semibold text-muted-foreground">
+                                {selectedSlot.freeSeats}
+                                </dd>
+                            </div>
+
+                            {selectedSlot.totalSeats !== undefined && (
+                                <div>
+                                <dt className="text-base text-foreground">Total seats</dt>
+                                <dd className="text-lg font-semibold text-muted-foreground">
+                                    {selectedSlot.totalSeats}
+                                </dd>
+                                </div>
+                            )}
+
+                            <div className="sm:col-span-2">
+                                <dt className="text-base text-foreground">Menu</dt>
+                                <dd className="mt-1 whitespace-pre-line text-lg font-semibold text-muted-foreground">
+                                {selectedSlot.menu || "No menu set for this time slot."}
+                                </dd>
+                            </div>
+                        </dl>
+
+                        <AlertDialogFooter>
+                            <AlertDialogAction className="text-base">Close</AlertDialogAction>
+                        </AlertDialogFooter>
+                    </>
+                    )}
+                </AlertDialogContent>
+                </AlertDialog>
+        </section>
+    )
+}
+
+export default PageWeeklySchedule;

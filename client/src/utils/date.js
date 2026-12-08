@@ -40,4 +40,27 @@ const getLocalDateValue = (now = new Date()) => {
   return `${year}-${month}-${day}`;
 }
 
-export { timestampFormat, formatDateTime, formatLocalDateTime, dateAndTimeStringsToDate, getLocalDateValue }
+const getWeekRange = (date) => {
+  const day = date.getUTCDay();
+  const diff = (day -1 +7) % 7;
+
+  const start = new Date(date);
+  start.setUTCDate(start.getUTCDate() - diff);
+  start.setUTCHours(0, 0, 0, 0);
+
+  const end = new Date(start);
+  end.setUTCDate(end.getUTCDate() + 6);
+
+  return [start, end];
+}
+
+const formatWeekDate = (date) => {
+ return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+export { timestampFormat, formatDateTime, formatLocalDateTime, dateAndTimeStringsToDate, getLocalDateValue, getWeekRange, formatWeekDate }

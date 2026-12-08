@@ -49,6 +49,7 @@ function Navbar() {
         ...(isStaff ? [{ to: "/capacity", label: "Define capacity" }] : []),
         ...(isStaff ? [{ to: "/reservations/book-for-hiker", label: "Book for a hiker"}] : []),
         ...(isStaff ? [{ to: "/hikers/new", label: "New hiker"}] : []),
+        ...(isStaff ? [{ to: "/weekly-schedule", label: "Weekly schedule"}] : []),
     ];
 
     async function handleLogout() {

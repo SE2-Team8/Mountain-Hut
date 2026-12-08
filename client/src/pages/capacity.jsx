@@ -12,6 +12,8 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import useUserStore from "@/store/user";
 import { dateAndTimeStringsToDate, formatDateTime } from "@/utils/date";
+import { useSearchParams } from "react-router";
+import { getLocalDateValue } from "@/utils/date";
 
 const STAFF_ROLES = new Set(["EMPLOYEE", "WARDEN"]);
 
@@ -99,6 +101,18 @@ function createCapacitySchema(slots) {
 }
 
 function PageCapacity() {
+  const [searchParams] = useSearchParams();
+  const dateParam = searchParams.get("date");
+  const today = getLocalDateValue();
+
+  const isValidFutureDate =
+    typeof dateParam === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(dateParam) &&
+    !Number.isNaN(new Date(dateParam).getTime()) &&
+    dateParam >= today;
+
+  const initialDate = isValidFutureDate ? dateParam : today;
+
   const user = useUserStore((state) => state.user);
   const [slots, setSlots] = useState([]);
   const [slotsLoading, setSlotsLoading] = useState(true);
@@ -142,7 +156,7 @@ function PageCapacity() {
     mode: "onSubmit",
     reValidateMode: "onChange",
     defaultValues: {
-      date: "",
+      date: initialDate,
       startTime: "",
       endTime: "",
       mode: "manual",
