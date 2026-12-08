@@ -234,7 +234,8 @@ async function updateTimeSlotMenu(startDateTime, menu, now = new Date()) {
 }
 
 // copies the schedule from the week containing fromDate to each week contained in the toDates list.
-async function copyWeekSchedule(fromDate, toDates) {
+// A flag is provided to specify whether or not to copy menus from copied timeslots
+async function copyWeekSchedule(fromDate, toDates, copyMenus) {
 	// get all the weeks to copy the schedule into 
 	const toWeeksStr = new Set();
 	toDates.forEach((date) => {
@@ -276,7 +277,7 @@ async function copyWeekSchedule(fromDate, toDates) {
 				const queryRes = await queryRun(
 					`INSERT INTO timeSlots
 					(startDateTime, endDateTime, menu) VALUES (?, ?, ?)`,
-					[dateToStringISO(newStartTime), dateToStringISO(newEndTime), null]
+					[dateToStringISO(newStartTime), dateToStringISO(newEndTime), copyMenus? timeSlot.menu : null]
 				);
 
 				const newTimeSlotId = queryRes.lastID;

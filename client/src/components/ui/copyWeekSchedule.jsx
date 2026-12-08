@@ -177,6 +177,7 @@ function CopyWeekSchedule({ sourceWeekStart, onClose, onCopied }) {
         const response = await api.timeslots.copySchedule({
             fromDate: sourceWeekStart.toISOString(),
             toDates: selectedWeeks.map((w) => w.weekStart.toISOString()),
+			copyMenus: false // // TODO: some values from a checkbox
         });
 
         setSubmitting(false);
