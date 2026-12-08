@@ -186,7 +186,6 @@ describe("timeSlotController.create - overlap logic", () => {
 
     await timeSlotController.create({ body }, {});
 
-    // Nessun overlap: deve permettere la creazione!
     expect(createTimeSlot).toHaveBeenCalled();
     expect(responseSuccess.mock.calls[0][3]).toBe(201);
   });
