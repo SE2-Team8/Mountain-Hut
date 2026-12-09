@@ -248,7 +248,7 @@ describe("timeSlotController.getWeeksSchedule", () => {
 });
 
 describe("timeSlotController.copySchedule", () => {
-  it("copies the schedule to valid future weeks and answers 201", async () => {
+  it("copies the schedule to valid future weeks and answers 201, with menus copied", async () => {
     const res = {};
     getWeekTimeslotsCount.mockResolvedValue(3);
     getWeekReservationsCount.mockResolvedValue(0);
@@ -257,13 +257,48 @@ describe("timeSlotController.copySchedule", () => {
     const body = {
       fromDate: "2028-03-08T12:00:00Z",
       toDates: ["2028-03-18T10:00:00Z", "2028-03-31T10:00:00Z"],
+      copyMenus: true,
     };
 
     await timeSlotController.copySchedule({ body }, res);
 
     expect(getWeekTimeslotsCount).toHaveBeenCalledWith(new Date(body.fromDate));
     expect(getWeekReservationsCount).toHaveBeenCalledTimes(2);
-    expect(copyWeekSchedule).toHaveBeenCalledTimes(1);
+    expect(copyWeekSchedule).toHaveBeenCalledWith(
+      new Date(body.fromDate),
+      [new Date("2028-03-13T00:00:00Z"), new Date("2028-03-27T00:00:00Z")],
+      true
+    );
+    expect(responseSuccess).toHaveBeenCalledWith(
+      res,
+      null,
+      expect.anything(String),
+      201
+    );
+    expect(responseError).not.toHaveBeenCalled();
+  });
+
+  it("copies the schedule to valid future weeks and answers 201, without menus copied", async () => {
+    const res = {};
+    getWeekTimeslotsCount.mockResolvedValue(3);
+    getWeekReservationsCount.mockResolvedValue(0);
+    copyWeekSchedule.mockResolvedValue();
+
+    const body = {
+      fromDate: "2028-03-08T12:00:00Z",
+      toDates: ["2028-03-18T10:00:00Z", "2028-03-31T10:00:00Z"],
+      copyMenus: false,
+    };
+
+    await timeSlotController.copySchedule({ body }, res);
+
+    expect(getWeekTimeslotsCount).toHaveBeenCalledWith(new Date(body.fromDate));
+    expect(getWeekReservationsCount).toHaveBeenCalledTimes(2);
+    expect(copyWeekSchedule).toHaveBeenCalledWith(
+      new Date(body.fromDate),
+      [new Date("2028-03-13T00:00:00Z"), new Date("2028-03-27T00:00:00Z")],
+      false
+    );
     expect(responseSuccess).toHaveBeenCalledWith(
       res,
       null,

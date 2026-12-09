@@ -308,11 +308,13 @@ describe("copyWeekSchedule", () => {
       timeSlotId: 10,
       startDateTime: "2027-03-10T12:30:00Z",
       endDateTime: "2027-03-10T14:30:00Z",
+      menu: "Lunch menu",
     },
     {
       timeSlotId: 11,
       startDateTime: "2027-03-11T19:00:00Z",
       endDateTime: "2027-03-11T21:00:00Z",
+      menu: "Dinner menu",
     },
   ];
 
@@ -328,7 +330,7 @@ describe("copyWeekSchedule", () => {
       return {};
     });
     
-    await copyWeekSchedule(fromDate, targetDates);
+    await copyWeekSchedule(fromDate, targetDates, false);
 
     // Reads source week's time slots only once
     expect(queryAll).toHaveBeenCalledTimes(1);
@@ -350,11 +352,11 @@ describe("copyWeekSchedule", () => {
     expect(slotInserts).toHaveLength(4);
     expect(slotInserts.map(([, params]) => params)).toEqual([
       
-      ["2027-03-17T12:30:00Z", "2027-03-17T14:30:00Z"],
-      ["2027-03-18T19:00:00Z", "2027-03-18T21:00:00Z"],
+      ["2027-03-17T12:30:00Z", "2027-03-17T14:30:00Z", null],
+      ["2027-03-18T19:00:00Z", "2027-03-18T21:00:00Z", null],
       
-      ["2027-03-31T12:30:00Z", "2027-03-31T14:30:00Z"],
-      ["2027-04-01T19:00:00Z", "2027-04-01T21:00:00Z"],
+      ["2027-03-31T12:30:00Z", "2027-03-31T14:30:00Z", null],
+      ["2027-04-01T19:00:00Z", "2027-04-01T21:00:00Z", null],
     ]);
 
     // Copy the table assignements to the 4 new slots
@@ -365,6 +367,29 @@ describe("copyWeekSchedule", () => {
       [102, 11],
       [103, 10],
       [104, 11],
+    ]);
+  });
+
+  it("copies menus when copyMenus is true", async () => {
+    queryAll.mockResolvedValue(sourceSlots);
+    queryGet.mockResolvedValue({ numReservations: 0 });
+    let nextSlotId = 100;
+    queryRun.mockImplementation(async (sql) => {
+      if (sql.includes("INSERT INTO timeSlots")) {
+        nextSlotId += 1;
+        return { lastID: nextSlotId };
+      }
+      return {};
+    });
+
+    await copyWeekSchedule(fromDate, targetDates, true);
+
+    const slotInserts = writes("INSERT INTO timeSlots");
+    expect(slotInserts.map(([, params]) => params)).toEqual([
+      ["2027-03-17T12:30:00Z", "2027-03-17T14:30:00Z", "Lunch menu"],
+      ["2027-03-18T19:00:00Z", "2027-03-18T21:00:00Z", "Dinner menu"],
+      ["2027-03-31T12:30:00Z", "2027-03-31T14:30:00Z", "Lunch menu"],
+      ["2027-04-01T19:00:00Z", "2027-04-01T21:00:00Z", "Dinner menu"],
     ]);
   });
 
