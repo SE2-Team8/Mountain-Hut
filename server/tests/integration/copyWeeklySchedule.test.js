@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import request from "supertest";
 import app from "../../index.js";
 import db from "../../config/db.js";
+import { queryRun } from "../../utils/query.js";
 import {
 	expectEnvelope,
 	getTimeSlotId,
@@ -16,6 +17,7 @@ import {
 const NOW = "2027-03-09T12:30:00Z";
 const SOURCE_WEEK = "2027-03-10T12:00:00Z";
 const FIRST_TARGET_WEEK = "2027-03-22T12:00:00Z";
+const SOURCE_MENU = "Lunch menu";
 
 beforeAll(initSchema);
 beforeEach(async () => {
@@ -100,7 +102,7 @@ describe("GET /api/timeslots/weekly-schedule", () => {
 
 describe("POST /api/timeslots/copy-schedule", () => {
 	it("requires an employee or warden session", async () => {
-		const body = { fromDate: SOURCE_WEEK, toDates: [FIRST_TARGET_WEEK] };
+		const body = { fromDate: SOURCE_WEEK, toDates: [FIRST_TARGET_WEEK], copyMenus: false };
 		const anonymousResponse = await request(app).post("/api/timeslots/copy-schedule").send(body);
 		expect(anonymousResponse.status).toBe(401);
 		expectEnvelope(anonymousResponse, false);
@@ -114,9 +116,11 @@ describe("POST /api/timeslots/copy-schedule", () => {
 
 	it.each([
 		["missing fields", {}],
-		["an invalid source date", { fromDate: "not-a-date", toDates: [FIRST_TARGET_WEEK] }],
-		["an empty list of target dates", { fromDate: SOURCE_WEEK, toDates: [] }],
-		["an invalid target date", { fromDate: SOURCE_WEEK, toDates: ["not-a-date"] }],
+		["a missing copyMenus flag", { fromDate: SOURCE_WEEK, toDates: [FIRST_TARGET_WEEK] }],
+		["a non-boolean copyMenus flag", { fromDate: SOURCE_WEEK, toDates: [FIRST_TARGET_WEEK], copyMenus: "yes" }],
+		["an invalid source date", { fromDate: "not-a-date", toDates: [FIRST_TARGET_WEEK], copyMenus: false }],
+		["an empty list of target dates", { fromDate: SOURCE_WEEK, toDates: [], copyMenus: false }],
+		["an invalid target date", { fromDate: SOURCE_WEEK, toDates: ["not-a-date"], copyMenus: false }],
 	])("answers 422 for %s", async (_description, body) => {
 		const res = await (await loginAsRole("employee"))
 			.post("/api/timeslots/copy-schedule")
@@ -129,7 +133,7 @@ describe("POST /api/timeslots/copy-schedule", () => {
 	it("answers 404 when the source week has no timeslots", async () => {
 		const res = await (await loginAsRole("employee"))
 			.post("/api/timeslots/copy-schedule")
-			.send({ fromDate: "2027-03-16T12:00:00Z", toDates: [FIRST_TARGET_WEEK] });
+			.send({ fromDate: "2027-03-16T12:00:00Z", toDates: [FIRST_TARGET_WEEK], copyMenus: false });
 
 		expect(res.status).toBe(404);
 		expectEnvelope(res, false);
@@ -138,7 +142,7 @@ describe("POST /api/timeslots/copy-schedule", () => {
 	it("answers 400 when a target week is in the past", async () => {
 		const res = await (await loginAsRole("employee"))
 			.post("/api/timeslots/copy-schedule")
-			.send({ fromDate: SOURCE_WEEK, toDates: ["2027-03-10T12:00:00Z"] });
+			.send({ fromDate: SOURCE_WEEK, toDates: ["2027-03-10T12:00:00Z"], copyMenus: false });
 
 		expect(res.status).toBe(400);
 		expectEnvelope(res, false);
@@ -161,17 +165,24 @@ describe("POST /api/timeslots/copy-schedule", () => {
 		const res = await employee.post("/api/timeslots/copy-schedule").send({
 			fromDate: SOURCE_WEEK,
 			toDates: [FIRST_TARGET_WEEK],
+			copyMenus: false,
 		});
 
 		expect(res.status).toBe(409);
 		expectEnvelope(res, false);
 	});
 
-	it("copies a source week's timeslots into each target week and answers 201", async () => {
+	it.each([true, false])("copies the schedule and handles menus when copyMenus is %s", async (copyMenus) => {
+		await queryRun("UPDATE timeSlots SET menu = ? WHERE startDateTime = ?", [
+			SOURCE_MENU,
+			SLOTS[0].startISO,
+		]);
+
 		const employee = await loginAsRole("employee");
 		const res = await employee.post("/api/timeslots/copy-schedule").send({
 			fromDate: SOURCE_WEEK,
 			toDates: [FIRST_TARGET_WEEK, "2027-03-29T12:00:00Z"],
+			copyMenus,
 		});
 
 		expect(res.status).toBe(201);
@@ -185,16 +196,18 @@ describe("POST /api/timeslots/copy-schedule", () => {
 		expectEnvelope(copiedSlots, true);
 
 		const expectedSlots = [14, 21]
-			.flatMap((days) => SLOTS.map((slot) => ({
+			.flatMap((days) => SLOTS.map((slot, index) => ({
 				startDateTime: new Date(slot.start + days * 24 * 60 * 60 * 1000).toISOString(),
 				endDateTime: new Date(slot.end + days * 24 * 60 * 60 * 1000).toISOString(),
 				freeSeats: slot.totalSeats,
+				menu: copyMenus && index === 0 ? SOURCE_MENU : null,
 			})))
 			.sort((a, b) => a.startDateTime.localeCompare(b.startDateTime));
-		expect(copiedSlots.body.data.map(({ startDateTime, endDateTime, freeSeats }) => ({
+		expect(copiedSlots.body.data.map(({ startDateTime, endDateTime, freeSeats, menu }) => ({
 			startDateTime,
 			endDateTime,
 			freeSeats,
+			menu,
 		}))).toEqual(expectedSlots);
 	});
 });
