@@ -940,7 +940,7 @@
 			},
 			"CopySchedule": {
 				"type": "object",
-				"required": ["fromDate", "toDates"],
+				"required": ["fromDate", "toDates", "copyMenus"],
 				"properties": {
 					"fromDate": { "type": "string", "format": "date-time" },
 					"toDates": {
@@ -948,7 +948,8 @@
 						"items": {
 							"type": "string", "format": "date-time", "description": "Monday of week of this date must be in the future"
 						}
-					}
+					},
+					"copyMenus": { "type": "boolean", "description": "Whether to copy the menu from existing timeslots or not" }
 				}
 			},
 			"CreateReservationRequest": {

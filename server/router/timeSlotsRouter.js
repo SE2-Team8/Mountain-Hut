@@ -90,6 +90,7 @@ router.post('/copy-schedule',
         body('fromDate').isISO8601().withMessage('fromDate must be a valid ISO date'),
         body('toDates').isArray({ min: 1 }).withMessage('toDates must contain at least 1 date').bail(),
         body('toDates.*').isISO8601().withMessage('every date in toDates must be a valid ISO date'),
+        body('copyMenus').isBoolean().withMessage('copyMenus must be a boolean'),
     ]),
     wrapController(timeSlotController.copySchedule));
 

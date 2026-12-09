@@ -103,6 +103,7 @@ const timeSlotController = {
 	copySchedule: async (req, res) => {
 		const from = new Date(req.body.fromDate);
 		const toDatesStr = req.body.toDates;
+		const copyMenus = req.body.copyMenus;
 		const nowTime = Date.now();
 		let toDates = [];
 
@@ -123,7 +124,7 @@ const timeSlotController = {
 			toDates.push(weekStart);
 		}
 
-		await copyWeekSchedule(from, toDates);
+		await copyWeekSchedule(from, toDates, copyMenus);
 		return responseSuccess(res, null, "Schedule copied successfuly", 201);
     },
 

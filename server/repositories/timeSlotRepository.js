@@ -8,7 +8,8 @@ function TimeSlot(timeSlotId, startDateTime, endDateTime, freeSeats, menu) {
 	this.startDateTime = startDateTime;
 	this.endDateTime = endDateTime;
 	this.freeSeats = freeSeats? freeSeats : 0 // if null, no free seats;
-	if (menu !== null && menu !== undefined) this.menu = menu;
+	this.menu = menu;
+	// if (menu !== null && menu !== undefined) this.menu = menu;
 }
 
 // returns the timeslot with the given id, or null if not found
@@ -130,6 +131,7 @@ async function getWeeksSchedule(fromDateIncl, toDateIncl) {
   		COUNT(reservations.reservId) AS numReservations
 		FROM timeSlots t NATURAL LEFT OUTER JOIN reservations
 		WHERE (t.startDateTime >= ? AND t.startDateTime < ?)
+		AND reservations.cancelledAt IS NULL
 		GROUP BY t.timeSlotId;`, [dateToStringISO(fromWeekIncl), dateToStringISO(toWeekExcl)]);
 
 	// update all the weeks for which there is a timeslot, potentially with its reservations
@@ -232,7 +234,8 @@ async function updateTimeSlotMenu(startDateTime, menu, now = new Date()) {
 }
 
 // copies the schedule from the week containing fromDate to each week contained in the toDates list.
-async function copyWeekSchedule(fromDate, toDates) {
+// A flag is provided to specify whether or not to copy menus from copied timeslots
+async function copyWeekSchedule(fromDate, toDates, copyMenus) {
 	// get all the weeks to copy the schedule into 
 	const toWeeksStr = new Set();
 	toDates.forEach((date) => {
@@ -274,7 +277,7 @@ async function copyWeekSchedule(fromDate, toDates) {
 				const queryRes = await queryRun(
 					`INSERT INTO timeSlots
 					(startDateTime, endDateTime, menu) VALUES (?, ?, ?)`,
-					[dateToStringISO(newStartTime), dateToStringISO(newEndTime)]
+					[dateToStringISO(newStartTime), dateToStringISO(newEndTime), copyMenus? timeSlot.menu : null]
 				);
 
 				const newTimeSlotId = queryRes.lastID;
