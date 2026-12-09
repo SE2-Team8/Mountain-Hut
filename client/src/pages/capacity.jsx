@@ -14,6 +14,7 @@ import useUserStore from "@/store/user";
 import { dateAndTimeStringsToDate, formatDateTime } from "@/utils/date";
 import { useSearchParams } from "react-router";
 import { getLocalDateValue } from "@/utils/date";
+import { TimeSlotMenuSelect, MenuSelectionType } from "@/components/ui/slotMenuSelect";
 
 const STAFF_ROLES = new Set(["EMPLOYEE", "WARDEN"]);
 
@@ -119,6 +120,8 @@ function PageCapacity() {
   const [slotsError, setSlotsError] = useState(false);
   const requestId = useRef(0);
 
+  const [menuSelection, setMenuSelection] = useState(null);
+
   const loadSlots = useCallback(async () => {
     const currentRequest = ++requestId.current;
     setSlotsLoading(true);
@@ -186,13 +189,27 @@ function PageCapacity() {
   async function handleCreateSlot(values) {
     if (hasTimeSlotOverlap(values, slots)) return;
 
-    const response = await api.timeslots.create({
+	const menuData = menuSelection;
+	console.log(menuData);
+
+	let body = {
       startDateTime: dateAndTimeStringsToDate(values.date, values.startTime).toISOString(),
       endDateTime: dateAndTimeStringsToDate(values.date, values.endTime).toISOString(),
       ...(values.mode === "copy"
         ? { copyFromTimeSlotId: Number(values.copyFromTimeSlotId) }
         : { tables: values.tables }),
-    });
+    };
+
+	// define menu field
+	if (menuSelection.selectionType == MenuSelectionType.Text)
+		body.menuText = menuSelection.menuText;
+	else if (menuSelection.selectionType == MenuSelectionType.CopyFromSlot)
+		body.copyFromTimeSlotId
+	else
+		body.menuText = "";
+
+
+    const response = await api.timeslots.create(body);
 
     if (response?.success) {
       toast.success("Time slot capacity saved.");
@@ -372,6 +389,10 @@ function PageCapacity() {
                     />
                   )}
                 </div>
+				<div>
+					<TimeSlotMenuSelect onChange={setMenuSelection} />
+					<pre className="mt-4 text-sm">{JSON.stringify(menuSelection, null, 2)}</pre>
+				</div>
 
                 <Button type="submit" size="lg" className="w-full rounded-xl" disabled={formState.isSubmitting || slotsLoading}>
                   {formState.isSubmitting ? "Saving slot…" : "Save slot capacity"}

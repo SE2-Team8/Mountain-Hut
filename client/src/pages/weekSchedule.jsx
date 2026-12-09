@@ -285,7 +285,26 @@ function PageWeeklySchedule() {
                             <div className="sm:col-span-2">
                                 <dt className="text-base text-foreground">Menu</dt>
                                 <dd className="mt-1 whitespace-pre-line text-lg font-semibold text-muted-foreground">
-                                {selectedSlot.menu || "No menu set for this time slot."}
+									{
+										selectedSlot.menu?
+										(
+											<div className="max-h-48 overflow-y-auto">
+											<div
+												className="prose prose-sm max-w-none
+														[--tw-prose-body:var(--muted-foreground)]
+														[--tw-prose-headings:var(--muted-foreground)]
+														[--tw-prose-bold:var(--muted-foreground)]
+														[--tw-prose-bullets:var(--muted-foreground)]
+														[--tw-prose-counters:var(--muted-foreground)]
+														[--tw-prose-links:var(--muted-foreground)]"
+												dangerouslySetInnerHTML={{ __html: selectedSlot.menu }}
+											/>
+											</div>
+										) : 
+										(
+											<p>No menu set for this time slot.</p>
+										)
+									}
                                 </dd>
                             </div>
                         </dl>
