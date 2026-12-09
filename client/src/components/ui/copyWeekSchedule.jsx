@@ -16,9 +16,11 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { formatWeekDate, getWeekRange } from "@/utils/date";
+import { Checkbox } from "./checkbox";
+import { Label } from "./label";
 
 // everithing in UTC
-const DAY_NAMES = ["Mon", "Tue", "Wen", "Thu", "Fri", "Sat", "Sun"];
+const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 const dateKey = (date) => new Date(date).toISOString().slice(0, 10);
 
@@ -110,12 +112,13 @@ function CopyWeekSchedule({ sourceWeekStart, onClose, onCopied }) {
     const [selected, setSelected] = useState({});
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+    const [copyMenus, setCopyMenus] = useState(false);
     const cardRef = useRef(null);
 
     const weeks = getMonthWeeks(month);
     const firstAllowedMonth = startOfMonth(new Date());
     const selectedWeeks = Object.values(selected).sort((a, b) => a.weekStart - b.weekStart);
-    const replacedCount = selectedWeeks.filter((w) => w.hasTimeSlots).length;
+    const replacedCount = selectedWeeks.filter((w) => w.hasTimeslots).length;
 
     useEffect(() => {
         cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -177,7 +180,7 @@ function CopyWeekSchedule({ sourceWeekStart, onClose, onCopied }) {
         const response = await api.timeslots.copySchedule({
             fromDate: sourceWeekStart.toISOString(),
             toDates: selectedWeeks.map((w) => w.weekStart.toISOString()),
-			copyMenus: false // // TODO: some values from a checkbox
+			copyMenus,
         });
 
         setSubmitting(false);
@@ -302,11 +305,11 @@ function CopyWeekSchedule({ sourceWeekStart, onClose, onCopied }) {
                             {selectedWeeks.map(({ weekStart, hasTimeslots }) => {
                                 const key = dateKey(weekStart);
                                 return (
-                                    <li key={key} className="flex items-center justify-between gap-3 rounded-lg bg-background px-3 py-2">
-                                        <span className="text-sm">
+                                    <li key={key} className="flex items-center justify-between gap-3 rounded-lg border border-l-4 border-primary/25 border-l-primary bg-card px-3 py-2 shadow-sm">
+                                        <span className="text-sm font-medium text-foreground">
                                             {formatWeek(weekStart)}
                                             {hasTimeslots && (
-                                                <span className="ml-2 text-amber-700 dark:text-amber-300">· current slots will be replaced</span>
+                                                <span className="ml-2 rounded-md bg-amber-200 px-1.5 py-0.5 text-xs font-medium text-amber-950 dark:bg-amber-800/60 dark:text-amber-50">current slots will be replaced</span>
                                             )}
                                         </span>
                                         <Button variant="ghost" size="icon" aria-label={`Remove week of ${formatWeek(weekStart)}`}
@@ -320,6 +323,18 @@ function CopyWeekSchedule({ sourceWeekStart, onClose, onCopied }) {
                     )}
                 </div>
 
+                <div className="flex items-start gap-3 rounded-xl border bg-muted/30 p-4">
+                    <Checkbox id="copy-menus" checked={copyMenus} className="mt-0.5"
+                        onCheckedChange={(checked) => setCopyMenus(checked === true)} />
+                    <div className="space-y-1">
+                        <Label htmlFor="copy-menus" className="font-medium">Copy the menus too</Label>
+                        <p className="text-sm text-muted-foreground">
+                            Each copied time slot gets the menu of the slot it comes from.
+                            If unchecked, the copied slots have no menu.
+                        </p>
+                    </div>
+                </div>
+
                 <Button size="lg" className="w-full rounded-xl" disabled={selectedWeeks.length === 0}
                     onClick={() => setConfirmOpen(true)}>
                     <Copy />Copy schedule
@@ -331,7 +346,7 @@ function CopyWeekSchedule({ sourceWeekStart, onClose, onCopied }) {
                     <AlertDialogHeader>
                         <AlertDialogTitle className="text-xl">Copy the schedule?</AlertDialogTitle>
                         <AlertDialogDescription className="text-base">
-                            The time slots and tables of the week of {formatWeek(sourceWeekStart)} will be copied into{" "}
+                            The time slots and tables{copyMenus && ", with their menus,"} of the week of {formatWeek(sourceWeekStart)} will be copied into{" "}
                             {selectedWeeks.length} {selectedWeeks.length === 1 ? "week" : "weeks"}.
                             {replacedCount > 0 && ` The existing time slots of ${replacedCount} of them will be deleted and replaced.`}
                         </AlertDialogDescription>
