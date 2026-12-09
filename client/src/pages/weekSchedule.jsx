@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
-import { Plus, ChevronLeft, ChevronRight, Copy } from "lucide-react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { Plus, ChevronLeft, ChevronRight, Copy, CalendarDays } from "lucide-react";
 import api from "@/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -47,6 +47,7 @@ function PageWeeklySchedule() {
     const [weekSlots, setWeekSlots] = useState([]);
     const [selectedSlot, setSelectedSlot] = useState(null);
     const [copyOpen, setCopyOpen] = useState(false);
+    const dateInputRef = useRef(null);
 
     const fetchTimeSlots = useCallback(async (from, to, isCurrent = () => true) => {
         try {
@@ -102,9 +103,33 @@ function PageWeeklySchedule() {
                             <ChevronLeft className="size-4" />
                         </Button>
 
-                        <span className="text-base font-semibold text-foreground sm:text-lg">
-                            {formatWeekDate(targetWeek[0])}{" - "}{formatWeekDate(targetWeek[1])}
-                        </span>
+                        <div className="relative">
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                className="gap-2 px-3 text-base font-semibold text-foreground sm:text-lg"
+                                aria-label="Select week from calendar"
+                                onClick={() => dateInputRef.current?.showPicker?.()}
+                            >
+                                <CalendarDays className="size-4 text-primary" aria-hidden="true" />
+                                <span>
+                                {formatWeekDate(targetWeek[0])}{" - "}{formatWeekDate(targetWeek[1])}
+                                </span>
+                            </Button>
+
+                            <input
+                                ref={dateInputRef}
+                                type="date"
+                                tabIndex={-1}
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-0 opacity-0"
+                                value={toUtcDateKey(targetDay)}
+                                onChange={(e) => {
+                                if (!e.target.value) return;
+                                setTargetDay(new Date(`${e.target.value}T00:00:00Z`));
+                                }}
+                            />
+                        </div>
 
                         <Button
                             variant="outline"
