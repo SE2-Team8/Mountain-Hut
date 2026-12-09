@@ -65,6 +65,17 @@ const httpClient = {
             return error;
         }
     },
+	patch: async (endpoint, data) => {
+        try {
+            const response = await axiosInstance.patch(endpoint, data);
+
+            return response.data;
+        } catch (error) {
+            handleError(error);
+
+            return error;
+        }
+    },
     delete: async (endpoint) => {
         try {
             const response = await axiosInstance.delete(endpoint);

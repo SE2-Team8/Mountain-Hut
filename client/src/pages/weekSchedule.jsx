@@ -17,6 +17,9 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import CopyWeekSchedule from "@/components/ui/copyWeekSchedule";
+import { TimeSlotMenuEditor } from "@/components/ui/slotMenuEditor";
+import { toast } from "sonner";
+import { MenuSelectionType } from "@/components/ui/slotMenuSelect";
 
 function getWeekDays(weekStart) {
     return Array.from({ length: 7 }, (_, i) => {
@@ -241,7 +244,7 @@ function PageWeeklySchedule() {
                     if (!open) setSelectedSlot(null);
                 }}
             >
-                <AlertDialogContent className="sm:max-w-lg">
+                <AlertDialogContent className="!max-w-4xl">
                     {selectedSlot && (
                     <>
                         <AlertDialogHeader>
@@ -251,7 +254,7 @@ function PageWeeklySchedule() {
                             </AlertDialogDescription>
                         </AlertDialogHeader>
 
-                        <dl className="grid gap-4 py-2 sm:grid-cols-2">
+                        <dl className="grid gap-4 py-2 sm:grid-cols-3">
                             <div>
                                 <dt className="text-base text-foreground">Start time</dt>
                                 <dd className="text-lg font-semibold text-muted-foreground">
@@ -281,32 +284,48 @@ function PageWeeklySchedule() {
                                 </dd>
                                 </div>
                             )}
+							    <div className="sm:col-span-3">
+									<TimeSlotMenuEditor 
+										timeSlot={selectedSlot} 
+										onMenuSaved={async (savedData) => {
+											try {
+												// update the menu for this specific slot
+												let slotStartTime = new Date(selectedSlot.startDateTime).toISOString();
+												let body = {};
+												if (savedData.selectionType == MenuSelectionType.Text)
+													body.menuText = savedData.menuText;
+												else if (savedData.selectionType == MenuSelectionType.CopyFromSlot)
+													body.menuCopyFromTimeSlotId = savedData.menuCopyFromSlotId;
+												else if (savedData.selectionType == MenuSelectionType.None)
+													body.menuDeleted = true;
 
-                            <div className="sm:col-span-2">
-                                <dt className="text-base text-foreground">Menu</dt>
-                                <dd className="mt-1 whitespace-pre-line text-lg font-semibold text-muted-foreground">
-									{
-										selectedSlot.menu?
-										(
-											<div className="max-h-48 overflow-y-auto">
-											<div
-												className="prose prose-sm max-w-none
-														[--tw-prose-body:var(--muted-foreground)]
-														[--tw-prose-headings:var(--muted-foreground)]
-														[--tw-prose-bold:var(--muted-foreground)]
-														[--tw-prose-bullets:var(--muted-foreground)]
-														[--tw-prose-counters:var(--muted-foreground)]
-														[--tw-prose-links:var(--muted-foreground)]"
-												dangerouslySetInnerHTML={{ __html: selectedSlot.menu }}
-											/>
-											</div>
-										) : 
-										(
-											<p>No menu set for this time slot.</p>
-										)
-									}
-                                </dd>
-                            </div>
+												// console.log("calling update menu for ", slotStartTime, " and body ", body);
+												await api.timeslots.updateMenu(slotStartTime, body);
+												
+												// refresh selected slot from server
+												const response = await api.timeslots.get(slotStartTime);
+												const updatedSlot = response.data; 
+
+												// update the modal so the View Mode shows the new text instantly
+												setSelectedSlot(updatedSlot);
+
+												// update the weekSlots array so the main calendar is in sync
+												setWeekSlots((prevSlots) => 
+													prevSlots.map((slot) => 
+														slot.timeSlotId === updatedSlot.timeSlotId ? updatedSlot : slot
+													)
+												);
+
+												toast.success("Menu updated");
+												
+											} catch (error) {
+												toast.error("Failed to update menu");
+												// console.log(error);
+											}
+										}}
+									/>
+								</div>
+
                         </dl>
 
                         <AlertDialogFooter>

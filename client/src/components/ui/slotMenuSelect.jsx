@@ -10,9 +10,9 @@ export const MenuSelectionType = Object.freeze({
   None: "NONE",
 });
 
-export function TimeSlotMenuSelect({ onChange }) {
-	const [selectedType, setSelectedType] = useState(MenuSelectionType.None);
-	const [textString, setTextString] = useState("");
+export function TimeSlotMenuSelect({ initialMenu, onChange }) {
+	const [selectedType, setSelectedType] = useState(initialMenu? MenuSelectionType.Text : MenuSelectionType.None);
+	const [textString, setTextString] = useState(initialMenu ?? "");
 	const [copyFromSlotId, setCopyFromSlotId] = useState(-1);
 
 	useEffect(() => {
@@ -25,9 +25,9 @@ export function TimeSlotMenuSelect({ onChange }) {
 
   return (
     <div className="space-y-4">
-      <div className="space-y-3 rounded-xl border bg-muted/30 p-4">
-		<div>
-		<p className="font-medium">Menu Selection</p>
+      {/* <div className="space-y-3 rounded-xl border bg-muted/30 p-4"> */}
+		<div className="">
+		{/* <p className="font-medium">Menu Selection</p> */}
 		<p className="mt-1 text-sm text-muted-foreground">Define a new menu if you want, or copy one from another slot.</p>
 		</div>
 			<div className="grid gap-2 sm:grid-cols-3">
@@ -74,9 +74,9 @@ export function TimeSlotMenuSelect({ onChange }) {
 
 		</div>
       )}
-		</div>
+	</div>
 
       
-    </div>
+    // </div>
   );
 }

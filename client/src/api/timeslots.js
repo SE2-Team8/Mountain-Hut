@@ -2,6 +2,7 @@ import httpClient from "@/lib/http-client";
 
 const timeslotsApi = {
     getAll: (params) => httpClient.get(`/timeslots`, params),
+    get: (timeSlotStart) => httpClient.get(`/timeslots/${timeSlotStart}`),
     create: (data) => httpClient.post(`/timeslots`, data),
     checkAvailability: (params) => httpClient.get(`/timeslots/availability`, params),
     getWeeklySchedule: (params) => httpClient.get(`/timeslots/weekly-schedule`, params),

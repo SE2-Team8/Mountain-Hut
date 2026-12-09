@@ -190,7 +190,6 @@ function PageCapacity() {
     if (hasTimeSlotOverlap(values, slots)) return;
 
 	const menuData = menuSelection;
-	console.log(menuData);
 
 	let body = {
       startDateTime: dateAndTimeStringsToDate(values.date, values.startTime).toISOString(),
@@ -204,10 +203,11 @@ function PageCapacity() {
 	if (menuSelection.selectionType == MenuSelectionType.Text)
 		body.menuText = menuSelection.menuText;
 	else if (menuSelection.selectionType == MenuSelectionType.CopyFromSlot)
-		body.copyFromTimeSlotId
+		body.menuCopyFromTimeSlotId = menuSelection.menuCopyFromSlotId;
 	else
 		body.menuText = "";
 
+	console.log(body);
 
     const response = await api.timeslots.create(body);
 
@@ -390,7 +390,10 @@ function PageCapacity() {
                   )}
                 </div>
 				<div>
-					<TimeSlotMenuSelect onChange={setMenuSelection} />
+					<div className="space-y-3 rounded-xl border bg-muted/30 p-4">
+				  		<p className="font-medium">Menu Selection</p>
+						<TimeSlotMenuSelect initialMenu="" onChange={setMenuSelection} />
+					</div>
 					<pre className="mt-4 text-sm">{JSON.stringify(menuSelection, null, 2)}</pre>
 				</div>
 
