@@ -104,6 +104,11 @@ const slots = [
 		startDateTime: new Date(Date.UTC(2027, 2, 17, 19, 0, 0)), 
 		endDateTime: new Date(Date.UTC(2027, 2, 17, 21, 0, 0))
 	},
+	{
+		// March 3, 2027, UTC 19:00:00 -> 21:00:00
+		startDateTime: new Date(Date.UTC(2027, 2, 3, 19, 0, 0)), 
+		endDateTime: new Date(Date.UTC(2027, 2, 3, 21, 0, 0))
+	},
 ];
 
 db.serialize(() => {

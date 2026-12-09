@@ -66,17 +66,17 @@ function getWeekContent(info) {
 const CONTENT_STYLE = {
     unknown: "bg-background opacity-60",
     empty: "bg-background",
-    scheduled: "border-amber-400 bg-amber-200 text-amber-950 dark:border-amber-600 dark:bg-amber-800/50 dark:text-amber-50",
+    scheduled: "bg-background",
     reserved: "border-red-300 bg-red-100 text-red-800 dark:border-red-800 dark:bg-red-900/40 dark:text-red-100",
 };
 
 const CONTENT_HOVER = {
     empty: "hover:bg-muted",
-    scheduled: "hover:bg-amber-300 dark:hover:bg-amber-700/60",
+    scheduled: "hover:bg-muted",
 };
 
-const SELECTED_STYLE = "border-primary bg-primary text-primary-foreground hover:bg-primary/90";
-const SOURCE_STYLE = "ring-2 ring-primary ring-offset-2 ring-offset-background";
+const SELECTED_STYLE = "border-emerald-400 bg-emerald-200 text-emerald-950 hover:bg-emerald-300 dark:border-emerald-600 dark:bg-emerald-800/50 dark:text-emerald-50 dark:hover:bg-emerald-700/60";
+const SOURCE_STYLE = "border-primary bg-primary text-primary-foreground";
 const PAST_STYLE = "opacity-45";
 
 const CONTENT_LABEL = {
@@ -96,7 +96,6 @@ function getWeekLabel(content, isSource, isPast) {
 
 const LEGEND = [
     { style: CONTENT_STYLE.empty, label: "No time slots" },
-    { style: CONTENT_STYLE.scheduled, label: "Has time slots (will be replaced)" },
     { style: CONTENT_STYLE.reserved, label: "Has reservations (cannot be replaced)" },
     { style: SELECTED_STYLE, label: "Selected" },
     { style: cn(CONTENT_STYLE.empty, SOURCE_STYLE), label: "Week being copied" },
