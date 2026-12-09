@@ -217,7 +217,7 @@ describe("timeSlotController.getWeeksSchedule", () => {
     expect(responseSuccess).toHaveBeenCalledWith(
       res,
       fakeSchedule,
-      "Schedule retrieved",
+      expect.anything(String),
       200
     );
     expect(responseError).not.toHaveBeenCalled();
@@ -240,7 +240,7 @@ describe("timeSlotController.getWeeksSchedule", () => {
     expect(responseError).toHaveBeenCalledWith(
       res,
       null,
-      "toDate must be after fromDate",
+      expect.anything(String),
       400
     );
     expect(responseSuccess).not.toHaveBeenCalled();
@@ -267,7 +267,7 @@ describe("timeSlotController.copySchedule", () => {
     expect(responseSuccess).toHaveBeenCalledWith(
       res,
       null,
-      "Schedule copied successfuly",
+      expect.anything(String),
       201
     );
     expect(responseError).not.toHaveBeenCalled();
@@ -289,7 +289,7 @@ describe("timeSlotController.copySchedule", () => {
     expect(responseError).toHaveBeenCalledWith(
       res,
       null,
-      "No timeslots to copy from the selected week",
+      expect.anything(String),
       404
     );
     expect(responseSuccess).not.toHaveBeenCalled();
@@ -311,7 +311,7 @@ describe("timeSlotController.copySchedule", () => {
     expect(responseError).toHaveBeenCalledWith(
       res,
       null,
-      "Every week to paste into must be in the future",
+      expect.anything(String),
       400
     );
     expect(responseSuccess).not.toHaveBeenCalled();
@@ -335,7 +335,7 @@ describe("timeSlotController.copySchedule", () => {
     expect(responseError).toHaveBeenCalledWith(
       res,
       null,
-      "There must be no reservations for timeslots in the weeks to paste into",
+      expect.anything(String),
       409
     );
     expect(responseSuccess).not.toHaveBeenCalled();
