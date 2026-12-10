@@ -300,7 +300,6 @@ function PageWeeklySchedule() {
 												else if (savedData.selectionType == MenuSelectionType.None)
 													body.menuDeleted = true;
 
-												// console.log("calling update menu for ", slotStartTime, " and body ", body);
 												await api.timeslots.updateMenu(slotStartTime, body);
 												
 												// refresh selected slot from server
@@ -323,7 +322,6 @@ function PageWeeklySchedule() {
 											} catch (error) {
 												toast.error("Failed to update menu");
 												return currentMenu;
-												// console.log(error);
 											}
 										}}
 									/>
