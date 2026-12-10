@@ -200,7 +200,7 @@ describe("POST /api/timeslots/copy-schedule", () => {
 				startDateTime: new Date(slot.start + days * 24 * 60 * 60 * 1000).toISOString(),
 				endDateTime: new Date(slot.end + days * 24 * 60 * 60 * 1000).toISOString(),
 				freeSeats: slot.totalSeats,
-				menu: copyMenus && index === 0 ? SOURCE_MENU : null,
+				menu: copyMenus && index === 0 ? SOURCE_MENU : undefined,
 			})))
 			.sort((a, b) => a.startDateTime.localeCompare(b.startDateTime));
 		expect(copiedSlots.body.data.map(({ startDateTime, endDateTime, freeSeats, menu }) => ({
