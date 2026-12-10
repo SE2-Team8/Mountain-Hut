@@ -168,7 +168,7 @@ describe("authController.setNewPassword", () => {
 			subject: "Your password has been changed",
 			templateName: "password-changed",
 			data: {
-				user: { fullName: user.fullName },
+				fullName: user.fullName,
 				changedAt: expect.any(String),
 			},
 			text: "The password of your Mountain Hut account has been changed.",

@@ -8,8 +8,7 @@ function TimeSlot(timeSlotId, startDateTime, endDateTime, freeSeats, menu) {
 	this.startDateTime = startDateTime;
 	this.endDateTime = endDateTime;
 	this.freeSeats = freeSeats? freeSeats : 0 // if null, no free seats;
-	this.menu = menu;
-	// if (menu !== null && menu !== undefined) this.menu = menu;
+	if (menu) this.menu = menu;
 }
 
 // returns the timeslot with the given id, or null if not found

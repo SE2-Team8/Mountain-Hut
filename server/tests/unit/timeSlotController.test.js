@@ -10,11 +10,12 @@ vi.mock("../../repositories/timeSlotRepository.js", () => ({
   getWeekTimeslotsCount: vi.fn(),
   copyWeekSchedule: vi.fn(),
   createTimeSlot: vi.fn(),
-    TimeSlot: vi.fn(function (timeSlotId, startDateTime, endDateTime, freeSeats) {
+    TimeSlot: vi.fn(function (timeSlotId, startDateTime, endDateTime, freeSeats, menu) {
     this.timeSlotId = timeSlotId;
     this.startDateTime = startDateTime;
     this.endDateTime = endDateTime;
     this.freeSeats = freeSeats ? freeSeats : 0;
+    this.menu = menu ?? null;
   })
 }));
 vi.mock("../../utils/response.js", () => ({ responseSuccess: vi.fn(), responseError: vi.fn() }));
@@ -101,7 +102,8 @@ describe("timeSlotController.create", () => {
 			{tableNumber: 1, totalSeats: 5},
 			{tableNumber: 2, totalSeats: 7},
 			{tableNumber: 3, totalSeats: 6}
-		]
+		],
+		menuText: ""
 	};
 
 	await timeSlotController.create({ body: body }, {});
@@ -117,7 +119,8 @@ describe("timeSlotController.create", () => {
 	const body = {
 		startDateTime: "2027-03-10T12:30:00Z",
 		endDateTime: "2027-03-10T14:30:00Z",
-		copyFromTimeSlotId: 2
+		tablesCopyFromTimeSlotId: 2,
+		menuText: ""
 	};
 
 	await timeSlotController.create({ body: body }, {});
@@ -133,7 +136,8 @@ describe("timeSlotController.create", () => {
 	const body = {
 		startDateTime: "2027-03-10T12:30:00Z",
 		endDateTime: "2027-03-10T14:30:00Z",
-		copyFromTimeSlotId: 2
+		tablesCopyFromTimeSlotId: 2,
+		menuText: "",
 	};
 
 	await timeSlotController.create({ body: body }, {});
@@ -148,7 +152,8 @@ describe("timeSlotController.create - overlap logic", () => {
   const body = {
     startDateTime: "2027-03-10T10:00:00Z",
     endDateTime: "2027-03-10T12:00:00Z",
-    tables: [{ tableNumber: 1, totalSeats: 4 }]
+    tables: [{ tableNumber: 1, totalSeats: 4 }],
+	menuText: "",
   };
 
   beforeEach(() => {
