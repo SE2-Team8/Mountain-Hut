@@ -288,6 +288,7 @@ function PageWeeklySchedule() {
 									<TimeSlotMenuEditor 
 										timeSlot={selectedSlot} 
 										onMenuSaved={async (savedData) => {
+											const currentMenu = selectedSlot.menu;
 											try {
 												// update the menu for this specific slot
 												let slotStartTime = new Date(selectedSlot.startDateTime).toISOString();
@@ -317,9 +318,11 @@ function PageWeeklySchedule() {
 												);
 
 												toast.success("Menu updated");
+												return updatedSlot.menu ?? "";
 												
 											} catch (error) {
 												toast.error("Failed to update menu");
+												return currentMenu;
 												// console.log(error);
 											}
 										}}

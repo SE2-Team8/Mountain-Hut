@@ -61,7 +61,9 @@ export function TimeSlotMenuSelect({ initialMenu, onChange }) {
 				to: endOfDayUTC,
 			});
 
-			const sortedSlots = response.data.sort((a, b) => a.startDateTime.localeCompare(b.startDateTime));
+			const sortedSlots = response.data
+				.filter(slot => slot.menu) // only slots with menus are picked
+				.sort((a, b) => a.startDateTime.localeCompare(b.startDateTime));
 			setSlots(sortedSlots);
 		}
 		catch (error) {
@@ -131,8 +133,7 @@ export function TimeSlotMenuSelect({ initialMenu, onChange }) {
 				type="date"
 				value={date}
 				onChange={(e) => {
-				
-				handleDateChange(e.target.value);
+					handleDateChange(e.target.value);
 				}}
 			/>
 			</Field>
@@ -155,7 +156,7 @@ export function TimeSlotMenuSelect({ initialMenu, onChange }) {
 				</p>
 			): slots.length === 0 ? (
 				<p className="rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">
-				No slots available on this date.
+				No slots with menus available on this date.
 				</p>
 			) : (
 				<div className="grid gap-2 sm:grid-cols-2 mt-2">

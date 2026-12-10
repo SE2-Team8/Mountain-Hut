@@ -2,8 +2,6 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Pencil, Check, X, Loader2 } from "lucide-react";
 import { TimeSlotMenuSelect, MenuSelectionType, menuSelectionValid } from "./slotMenuSelect";
-import api from "@/api";
-import { stripHtml } from "@/utils/stripHtml";
 
 export function TimeSlotMenuEditor({ timeSlot, onMenuSaved }) {
 	const [isEditing, setIsEditing] = useState(false);
@@ -20,7 +18,8 @@ export function TimeSlotMenuEditor({ timeSlot, onMenuSaved }) {
 	const handleSave = async () => {
 		setIsSaving(true);
 		try {
-			onMenuSaved?.(draftData);
+			const newMenu = await onMenuSaved?.(draftData);
+			setDraftData(prev => ({ ...prev, menuText: newMenu }));
 			setIsEditing(false);
 		} catch (error) {
 			console.error("Failed to save menu", error);
@@ -60,7 +59,7 @@ export function TimeSlotMenuEditor({ timeSlot, onMenuSaved }) {
 			</div>
 
 			<dd className="text-lg font-semibold text-muted-foreground">
-				{draftData.selectionType === MenuSelectionType.Text && draftData.menuText ? (
+				{draftData.menuText ? (
 					<div className="max-h-48 overflow-y-auto rounded-md border bg-muted/20 p-4 mt-2">
 						<div
 							className="prose prose-sm max-w-none dark:prose-invert
@@ -81,7 +80,7 @@ export function TimeSlotMenuEditor({ timeSlot, onMenuSaved }) {
 	);
 }
 
-// edit view mode
+// edit mode
   return (
 	<div className="sm:col-span-2 space-y-4 rounded-xl border bg-card p-4 shadow-sm mt-2">
 	  
