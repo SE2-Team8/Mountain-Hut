@@ -46,6 +46,7 @@ function createCapacitySchema(slots) {
     date: zod.iso.date("Choose a valid date."),
     startTime: zod.iso.time("Choose a valid start time."),
     endTime: zod.iso.time("Choose a valid end time."),
+	menuSelection: zod.any()
   };
 
   const manualSchema = zod.object({
@@ -93,10 +94,13 @@ function createCapacitySchema(slots) {
         }
       }
 
-	  // TODO: fix this
-	//   if (!menuSelectionValid(menuSelection)) {
-	// 	context.addIssue({ code: "custom", path: ["copyFromTimeSlotId"], message: "Choose an existing slot to copy its table setup." });
-	//   }
+      if (!menuSelectionValid(values.menuSelection)) {
+        context.addIssue({ 
+          code: "custom", 
+          path: ["menuSelection"], 
+          message: "Please provide a valid menu." 
+        });
+      }
     });
 }
 
@@ -118,8 +122,6 @@ function PageCapacity() {
   const [slotsLoading, setSlotsLoading] = useState(true);
   const [slotsError, setSlotsError] = useState(false);
   const requestId = useRef(0);
-
-  const [menuSelection, setMenuSelection] = useState(null);
 
   const loadSlots = useCallback(async () => {
     const currentRequest = ++requestId.current;
@@ -164,6 +166,11 @@ function PageCapacity() {
       mode: "manual",
       copyFromTimeSlotId: "",
       tables: [{ tableNumber: "1", totalSeats: "" }],
+	  menuSelection: {
+        selectionType: MenuSelectionType.None,
+        menuText: "",
+        menuCopyFromSlotId: -1,
+      },
     },
   });
 
@@ -188,7 +195,7 @@ function PageCapacity() {
   async function handleCreateSlot(values) {
     if (hasTimeSlotOverlap(values, slots)) return;
 
-	const menuData = menuSelection;
+	const menuData = values.menuSelection;
 
 	let body = {
       startDateTime: dateAndTimeStringsToDate(values.date, values.startTime).toISOString(),
@@ -199,10 +206,10 @@ function PageCapacity() {
     };
 
 	// define menu field
-	if (menuSelection.selectionType == MenuSelectionType.Text)
-		body.menuText = menuSelection.menuText;
-	else if (menuSelection.selectionType == MenuSelectionType.CopyFromSlot)
-		body.menuCopyFromTimeSlotId = menuSelection.menuCopyFromSlotId;
+	if (menuData.selectionType == MenuSelectionType.Text)
+		body.menuText = menuData.menuText;
+	else if (menuData.selectionType == MenuSelectionType.CopyFromSlot)
+		body.menuCopyFromTimeSlotId = menuData.menuCopyFromSlotId;
 	else
 		body.menuText = "";
 
@@ -388,12 +395,25 @@ function PageCapacity() {
                     />
                   )}
                 </div>
-				<div>
 					<div className="space-y-3 rounded-xl border bg-muted/30 p-4">
-				  		<p className="font-medium">Menu Selection</p>
-						<TimeSlotMenuSelect initialMenu="" onChange={setMenuSelection} />
-					</div>
-					<pre className="mt-4 text-sm">{JSON.stringify(menuSelection, null, 2)}</pre>
+					<p className="font-medium">Menu Selection</p>
+					
+					<Controller
+						name="menuSelection"
+						control={control}
+						render={({ field, fieldState }) => (
+							<>
+						<div className="space-y-2">
+							<TimeSlotMenuSelect 
+							initialMenu={field.value?.menuText || ""} 
+							onChange={field.onChange} 
+							/>
+							{fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+						</div>
+						{/* <pre className="mt-4 text-sm">{JSON.stringify(field.value, null, 2)}</pre> */}
+						</>
+						)}
+					/>
 				</div>
 
                 <Button type="submit" size="lg" className="w-full rounded-xl" disabled={formState.isSubmitting || slotsLoading}>

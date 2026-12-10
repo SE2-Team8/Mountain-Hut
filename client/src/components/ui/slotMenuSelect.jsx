@@ -40,8 +40,6 @@ export function TimeSlotMenuSelect({ initialMenu, onChange }) {
 	}, [selectedType, textString, copyFromSlotId, onChange]);
 
 	const handleDateChange = async (dateStr) => {
-		console.log(dateStr);
-
 		if (dateStr != date) {
 			setCopyFromSlotId(-1);
 		}
@@ -65,11 +63,8 @@ export function TimeSlotMenuSelect({ initialMenu, onChange }) {
 
 			const sortedSlots = response.data.sort((a, b) => a.startDateTime.localeCompare(b.startDateTime));
 			setSlots(sortedSlots);
-
-			console.log("Slots:", response);
 		}
 		catch (error) {
-			console.log(error);
 			setErrorLoadingSlots(true);
 		}
 		finally {
