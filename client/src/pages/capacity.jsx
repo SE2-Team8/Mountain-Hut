@@ -63,7 +63,7 @@ function createCapacitySchema(slots) {
   const copySchema = zod.object({
     ...baseShape,
     mode: zod.literal("copy"),
-    copyFromTimeSlotId: zod.string().min(1, "Choose an existing slot to copy its table setup."),
+    tablesCopyFromTimeSlotId: zod.string().min(1, "Choose an existing slot to copy its table setup."),
   });
 
   return zod.discriminatedUnion("mode", [manualSchema, copySchema])
@@ -88,9 +88,9 @@ function createCapacitySchema(slots) {
           usedTableNumbers.add(table.tableNumber);
         });
       } else if (values.mode === "copy") {
-        const sourceExists = slots.some((slot) => String(slot.timeSlotId) === values.copyFromTimeSlotId);
+        const sourceExists = slots.some((slot) => String(slot.timeSlotId) === values.tablesCopyFromTimeSlotId);
         if (!sourceExists) {
-          context.addIssue({ code: "custom", path: ["copyFromTimeSlotId"], message: "Choose an existing slot to copy its table setup." });
+          context.addIssue({ code: "custom", path: ["tablesCopyFromTimeSlotId"], message: "Choose an existing slot to copy its table setup." });
         }
       }
 
@@ -164,7 +164,7 @@ function PageCapacity() {
       startTime: "",
       endTime: "",
       mode: "manual",
-      copyFromTimeSlotId: "",
+      tablesCopyFromTimeSlotId: "",
       tables: [{ tableNumber: "1", totalSeats: "" }],
 	  menuSelection: {
         selectionType: MenuSelectionType.None,
@@ -201,7 +201,7 @@ function PageCapacity() {
       startDateTime: dateAndTimeStringsToDate(values.date, values.startTime).toISOString(),
       endDateTime: dateAndTimeStringsToDate(values.date, values.endTime).toISOString(),
       ...(values.mode === "copy"
-        ? { copyFromTimeSlotId: Number(values.copyFromTimeSlotId) }
+        ? { tablesCopyFromTimeSlotId: Number(values.tablesCopyFromTimeSlotId) }
         : { tables: values.tables }),
     };
 
@@ -299,7 +299,7 @@ function PageCapacity() {
                     <Button type="button" variant={mode === "manual" ? "default" : "outline"} className="justify-start"
                       onClick={() => {
                         setValue("mode", "manual", { shouldDirty: true });
-                        clearErrors(["tables", "copyFromTimeSlotId"]);
+                        clearErrors(["tables", "tablesCopyFromTimeSlotId"]);
                       }}>
                       Enter tables
                     </Button>
@@ -363,7 +363,7 @@ function PageCapacity() {
                     </div>
                   ) : (
                     <Controller
-                      name="copyFromTimeSlotId"
+                      name="tablesCopyFromTimeSlotId"
                       control={control}
                       render={({ field, fieldState }) => (
                         <Field data-invalid={fieldState.invalid}>
