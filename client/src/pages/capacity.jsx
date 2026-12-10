@@ -14,7 +14,7 @@ import useUserStore from "@/store/user";
 import { dateAndTimeStringsToDate, formatDateTime } from "@/utils/date";
 import { useSearchParams } from "react-router";
 import { getLocalDateValue } from "@/utils/date";
-import { TimeSlotMenuSelect, MenuSelectionType } from "@/components/ui/slotMenuSelect";
+import { TimeSlotMenuSelect, MenuSelectionType, menuSelectionValid } from "@/components/ui/slotMenuSelect";
 
 const STAFF_ROLES = new Set(["EMPLOYEE", "WARDEN"]);
 
@@ -78,12 +78,6 @@ function createCapacitySchema(slots) {
         context.addIssue({ code: "custom", path: ["endTime"], message: "End must be after the start." });
       }
 
-
-
-      //   if (!Number.isNaN(startTime) && slots.some((slot) => new Date(slot.startDateTime).getTime() === startTime)) {
-      //     context.addIssue({ code: "custom", path: ["startTime"], message: "A slot already starts at this time." });
-      //   }
-
       if (values.mode === "manual") {
         const usedTableNumbers = new Set();
         values.tables.forEach((table, index) => {
@@ -98,6 +92,11 @@ function createCapacitySchema(slots) {
           context.addIssue({ code: "custom", path: ["copyFromTimeSlotId"], message: "Choose an existing slot to copy its table setup." });
         }
       }
+
+	  // TODO: fix this
+	//   if (!menuSelectionValid(menuSelection)) {
+	// 	context.addIssue({ code: "custom", path: ["copyFromTimeSlotId"], message: "Choose an existing slot to copy its table setup." });
+	//   }
     });
 }
 

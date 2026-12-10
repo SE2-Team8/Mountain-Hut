@@ -1,42 +1,45 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Pencil, Check, X, Loader2 } from "lucide-react";
-import { TimeSlotMenuSelect, MenuSelectionType } from "./slotMenuSelect";
+import { TimeSlotMenuSelect, MenuSelectionType, menuSelectionValid } from "./slotMenuSelect";
 import api from "@/api";
+import { stripHtml } from "@/utils/stripHtml";
 
 export function TimeSlotMenuEditor({ timeSlot, onMenuSaved }) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  
-  // store the draft data here
-  const [draftData, setDraftData] = useState({
+	const [isEditing, setIsEditing] = useState(false);
+	const [isSaving, setIsSaving] = useState(false);
+
+	// store the draft data here
+	const [draftData, setDraftData] = useState({
 	selectionType: timeSlot.menu ? MenuSelectionType.Text : MenuSelectionType.None,
 	menuText: timeSlot.menu ?? "",
 	menuCopyFromSlotId: -1,
-  });
-
-  // send the draft data upwards
-  const handleSave = async () => {
-	setIsSaving(true);
-	try {
-	  onMenuSaved?.(draftData);
-	  setIsEditing(false);
-	} catch (error) {
-	  console.error("Failed to save menu", error);
-	} finally {
-	  setIsSaving(false);
-	}
-  };
-
-  const handleCancel = () => {
-	// reset back to the original timeSlot data
-	setDraftData({
-	  selectionType: timeSlot.menu ? MenuSelectionType.Text : MenuSelectionType.None,
-	  menuText: timeSlot.menu ?? "",
-	  menuCopyFromSlotId: -1,
 	});
-	setIsEditing(false);
-  };
+
+	// send the draft data upwards
+	const handleSave = async () => {
+		setIsSaving(true);
+		try {
+			onMenuSaved?.(draftData);
+			setIsEditing(false);
+		} catch (error) {
+			console.error("Failed to save menu", error);
+		} finally {
+			setIsSaving(false);
+		}
+	};
+
+  	const handleCancel = () => {
+		// reset back to the original timeSlot data
+		setDraftData({
+			selectionType: timeSlot.menu ? MenuSelectionType.Text : MenuSelectionType.None,
+			menuText: timeSlot.menu ?? "",
+			menuCopyFromSlotId: -1,
+		});
+		setIsEditing(false);
+	};
+
+  	const canSave = menuSelectionValid(draftData);
 
   // view mode
   if (!isEditing) {
@@ -91,7 +94,7 @@ export function TimeSlotMenuEditor({ timeSlot, onMenuSaved }) {
 		<Button type="button" variant="outline" onClick={handleCancel} disabled={isSaving}>
 		  <X className="mr-2 h-4 w-4" /> Cancel
 		</Button>
-		<Button type="button" onClick={handleSave} disabled={isSaving}>
+		<Button type="button" onClick={handleSave} disabled={isSaving || !canSave}>
 		  {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}
 		  Save changes
 		</Button>
