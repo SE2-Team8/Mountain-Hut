@@ -74,13 +74,13 @@ POST http://localhost:3001/api/timeslots
 content-Type: application/json
 
 {
-    "startDateTime" : "2027-05-10T20:30:00.000Z",
-    "endDateTime" : "2027-05-10T21:30:00.000Z",
+    "startDateTime" : "2027-05-15T20:30:00.000Z",
+    "endDateTime" : "2027-05-15T21:30:00.000Z",
     "tables":[{
         "tableNumber":1,
         "totalSeats":1
     }],
-    "menuText": "Menu iniziale di test"
+    "menuText": ""
 }
 
 ###

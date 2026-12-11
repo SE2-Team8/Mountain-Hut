@@ -223,11 +223,11 @@ async function createTimeSlot(from, to, tableList = null, timeSlotIdCopy = null,
 	});
 }
 
-async function updateTimeSlotMenu(startDateTime, menu, now = new Date()) {
+async function updateTimeSlotMenu(startDateTime, menu) {
 	const result = await queryRun(
 		`UPDATE timeSlots SET menu = ?
-		WHERE startDateTime = ? AND startDateTime > ?`,
-		[menu, dateToStringISO(startDateTime), dateToStringISO(now)]
+		WHERE startDateTime = ?`,
+		[menu, dateToStringISO(startDateTime)]
 	);
 	return result.changes > 0;
 }

@@ -37,9 +37,6 @@ const timeSlotController = {
         } = req.body;
         const from = new Date(startDateTime);
         const to = new Date(endDateTime);
-        if ((tables !== undefined) === (tablesCopyFromTimeSlotId !== undefined) ||
-            (menuText !== undefined) === (menuCopyFromTimeSlotId !== undefined))
-            return responseError(res, null, "Only one choice allowed", 422);
         if (from.getTime() <= Date.now())
             return responseError(res, null, "A time slot must start in the future", 400);
 
@@ -48,7 +45,6 @@ const timeSlotController = {
             if (!source)
                 return responseError(res, null, `Time slot ${tablesCopyFromTimeSlotId} not found`, 404)
         }
-
         let menu = menuText;
         if (menuCopyFromTimeSlotId !== undefined) {
             const source = await getTimeSlotById(menuCopyFromTimeSlotId);
@@ -130,12 +126,6 @@ const timeSlotController = {
 
     updateMenu: async (req, res) => {
         const { menuText, menuCopyFromTimeSlotId, menuDeleted } = req.body;
-        const changes = [menuText, menuCopyFromTimeSlotId, menuDeleted]
-            .filter((value) => value !== undefined);
-        if (changes.length !== 1)
-            return responseError(res, null, "Provide exactly one menu change", 422);
-        if (menuDeleted !== undefined && menuDeleted !== true)
-            return responseError(res, null, "menuDeleted must be true", 422);
 
         const start = new Date(req.params.start);
         const slot = await getTimeSlotByStart(start);
@@ -158,7 +148,7 @@ const timeSlotController = {
 
         const updated = await updateTimeSlotMenu(start, menu);
         if (!updated)
-            return responseError(res, null, "A menu can only be changed before its time slot", 409);
+            return responseError(res, null, "The menu could not be updated", 500);
 
         return responseSuccess(res, null, "Menu updated");
 	}

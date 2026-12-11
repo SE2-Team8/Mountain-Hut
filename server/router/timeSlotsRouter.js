@@ -63,7 +63,7 @@ router.post('/',
 // Keep the static availability route before /:start so it is matched explicitly.
 router.get('/availability',
     validator([
-        query('start').isISO8601().withMessage('Start parameter must be a valid date'),
+        query('start').isISO8601().withMessage('start parameter must be a valid ISO date'),
         query('partySize').isInt({ min: 1 }).withMessage('Party Size must be an integer greater than 0').toInt(),
     ]),
     wrapController(timeSlotController.getByStartAndPartySize));
@@ -80,7 +80,7 @@ router.get('/weekly-schedule',
 // Get the timeslot that starts at a given date and time
 router.get('/:start',
     validator([
-        param('start').isISO8601().withMessage('Start parameter must be a valid ISO date')
+        param('start').isISO8601().withMessage('start parameter must be a valid ISO date')
     ]),
     wrapController(timeSlotController.getByStart));
 
@@ -98,13 +98,23 @@ router.patch('/:start',
     requireRole("EMPLOYEE", "WARDEN"),
     checkAllowedFields(["menuText", "menuCopyFromTimeSlotId", "menuDeleted"]),
     validator([
-        param('start').isISO8601().withMessage('Start parameter must be a valid date'),
+        param('start').isISO8601().withMessage('start parameter must be a valid ISO date'),
         body('menuText').optional()
             .isString().withMessage('menuText must be a string'),
         body('menuCopyFromTimeSlotId').optional()
             .isInt({ min: 1 }).withMessage('menuCopyFromTimeSlotId must be an integer greater than 0').toInt(),
         body('menuDeleted').optional()
-            .isBoolean().withMessage('menuDeleted must be a boolean')
+            .isBoolean().withMessage('menuDeleted must be a boolean'),
+        body().custom((_, { req }) => {
+            const { menuText, menuCopyFromTimeSlotId, menuDeleted } = req.body;
+            const changes = [menuText, menuCopyFromTimeSlotId, menuDeleted]
+                .filter((value) => value !== undefined);
+            if (changes.length !== 1)
+                throw new Error('Provide exactly one menu change');
+            if (menuDeleted !== undefined && menuDeleted !== true)
+                throw new Error('menuDeleted must be true');
+            return true;
+        })
     ]),
     wrapController(timeSlotController.updateMenu));
 
