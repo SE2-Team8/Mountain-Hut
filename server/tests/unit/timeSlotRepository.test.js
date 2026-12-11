@@ -8,7 +8,7 @@ vi.mock("../../utils/query.js", () => ({
 }));
 
 import { queryAll, queryGet, queryRun } from "../../utils/query.js";
-import { getAllTimeSlots, getTimeSlotByStart, getTimeSlotById, checkSlotAvailability, getWeeksSchedule, getWeekReservationsCount, getWeekTimeslotsCount, createTimeSlot, copyWeekSchedule } from "../../repositories/timeSlotRepository.js";
+import { getAllTimeSlots, getTimeSlotByStart, getTimeSlotById, checkSlotAvailability, getWeeksSchedule, getWeekReservationsCount, getWeekTimeslotsCount, createTimeSlot, updateTimeSlotMenu, copyWeekSchedule } from "../../repositories/timeSlotRepository.js";
 import { stringISOToDate } from "../../utils/dateTimeFormatter.js";
 
 const rows = [
@@ -213,6 +213,64 @@ describe("createTimeSlot", () => {
 	});
 
     expect(createdTables()).toEqual(expectedTables);
+  });
+});
+
+describe("time slot menus", () => {
+  const menu = "<strong>Lunch</strong><ul><li>Polenta</li></ul>";
+  const { startDateTime, endDateTime } = rows[0];
+  const start = new Date(startDateTime);
+
+  it("returns stored menu text in slot listings and omits the field for slots without menus", async () => {
+    queryAll.mockResolvedValue([{ ...rows[0], menu }, { ...rows[1], menu: null }]);
+
+    const [withMenu, withoutMenu] = await getAllTimeSlots();
+
+    expect(withMenu.menu).toBe(menu);
+    expect(withoutMenu).not.toHaveProperty("menu");
+  });
+
+  it.each([
+    ["lookup by start", () => getTimeSlotByStart(start)],
+    ["lookup by id", () => getTimeSlotById(rows[0].timeSlotId)],
+    ["availability", () => checkSlotAvailability(rows[0].timeSlotId, 2)],
+  ])("returns the formatted menu for %s", async (_, readSlot) => {
+    queryGet.mockResolvedValue({ ...rows[0], menu });
+    queryAll.mockResolvedValue(seededAvailabilityTables);
+
+    expect((await readSlot()).menu).toBe(menu);
+  });
+
+  it("inserts the formatted menu with the new slot", async () => {
+    queryRun.mockResolvedValue({ lastID: 42 });
+
+    await createTimeSlot(start, new Date(endDateTime), tableList, null, menu);
+
+    expect(writes("INSERT INTO timeSlots")).toEqual([
+      [expect.stringMatching(/\bmenu\b/i), [startDateTime, endDateTime, menu]],
+    ]);
+  });
+
+  it.each([
+    ["updates", menu],
+    ["clears", null],
+  ])("%s only the selected future slot's menu", async (_, value) => {
+    const now = "2027-03-10T12:29:59Z";
+    queryRun.mockResolvedValue({ changes: 1 });
+
+    const updated = await updateTimeSlotMenu(start, value, new Date(now));
+
+    expect(updated).toBe(true);
+    expect(queryRun).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/UPDATE\s+timeSlots\s+SET menu = \?\s+WHERE startDateTime = \? AND startDateTime > \?/i),
+      [value, startDateTime, now]
+    );
+  });
+
+  it("returns false when the guarded update changes no rows", async () => {
+    queryRun.mockResolvedValue({ changes: 0 });
+
+    expect(await updateTimeSlotMenu(start, menu, start)).toBe(false);
   });
 });
 
