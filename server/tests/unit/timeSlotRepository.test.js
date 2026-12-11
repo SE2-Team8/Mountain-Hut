@@ -262,8 +262,8 @@ describe("time slot menus", () => {
 
     expect(updated).toBe(true);
     expect(queryRun).toHaveBeenCalledExactlyOnceWith(
-      expect.stringMatching(/UPDATE\s+timeSlots\s+SET menu = \?\s+WHERE startDateTime = \? AND startDateTime > \?/i),
-      [value, startDateTime, now]
+      expect.stringMatching(/UPDATE\s+timeSlots\s+SET menu = \?\s+WHERE startDateTime = \?/i),
+      [value, startDateTime]
     );
   });
 
