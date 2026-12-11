@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("../../repositories/timeSlotRepository.js", () => ({
   getAllTimeSlots: vi.fn(),
@@ -10,6 +10,7 @@ vi.mock("../../repositories/timeSlotRepository.js", () => ({
   getWeekTimeslotsCount: vi.fn(),
   copyWeekSchedule: vi.fn(),
   createTimeSlot: vi.fn(),
+  updateTimeSlotMenu: vi.fn(),
     TimeSlot: vi.fn(function (timeSlotId, startDateTime, endDateTime, freeSeats, menu) {
     this.timeSlotId = timeSlotId;
     this.startDateTime = startDateTime;
@@ -20,7 +21,7 @@ vi.mock("../../repositories/timeSlotRepository.js", () => ({
 }));
 vi.mock("../../utils/response.js", () => ({ responseSuccess: vi.fn(), responseError: vi.fn() }));
 
-import { createTimeSlot, getTimeSlotById, getAllTimeSlots, getTimeSlotByStart, checkSlotAvailability, TimeSlot, getWeeksSchedule, getWeekReservationsCount, getWeekTimeslotsCount, copyWeekSchedule } from "../../repositories/timeSlotRepository.js";
+import { updateTimeSlotMenu, createTimeSlot, getTimeSlotById, getAllTimeSlots, getTimeSlotByStart, checkSlotAvailability, TimeSlot, getWeeksSchedule, getWeekReservationsCount, getWeekTimeslotsCount, copyWeekSchedule } from "../../repositories/timeSlotRepository.js";
 import { responseError, responseSuccess } from "../../utils/response.js";
 import timeSlotController from "../../controllers/timeSlotController.js";
 
@@ -193,6 +194,124 @@ describe("timeSlotController.create - overlap logic", () => {
 
     expect(createTimeSlot).toHaveBeenCalled();
     expect(responseSuccess.mock.calls[0][3]).toBe(201);
+  });
+});
+
+describe("time slot menus", () => {
+  const start = "2027-03-10T12:30:00Z";
+  const end = "2027-03-10T13:30:00Z";
+  const tables = [{ tableNumber: 1, totalSeats: 4 }];
+  const menu = "<strong>Lunch</strong><ul><li>Soup<ul><li><em>Leek</em></li></ul></li></ul>";
+  const source = { timeSlotId: 7, startDateTime: new Date("2027-03-09T12:30:00Z"), menu };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(Date.parse(start) - 1));
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  describe("create", () => {
+    const body = { startDateTime: start, endDateTime: end, tables };
+
+    it.each([
+      ["the supplied text", { menuText: menu }],
+      ["a past slot's menu", { menuCopyFromTimeSlotId: source.timeSlotId }],
+    ])("creates the slot with %s and preserves formatting", async (_, fields) => {
+      getTimeSlotByStart.mockResolvedValue(null);
+      getAllTimeSlots.mockResolvedValue([]);
+      getTimeSlotById.mockResolvedValue(source);
+      createTimeSlot.mockResolvedValue(12);
+      const res = {};
+
+      await timeSlotController.create({ body: { ...body, ...fields } }, res);
+
+      if (fields.menuCopyFromTimeSlotId) expect(getTimeSlotById).toHaveBeenCalledWith(source.timeSlotId);
+      expect(createTimeSlot).toHaveBeenCalledWith(new Date(start), new Date(end), tables, null, menu);
+      expect(responseSuccess).toHaveBeenCalledWith(res, { timeSlotId: 12 }, expect.any(String), 201);
+    });
+
+    it.each([
+      ["does not exist", null],
+      ["has no menu", { timeSlotId: 7 }],
+    ])("rejects creation when the menu source %s", async (_, slot) => {
+      getTimeSlotById.mockResolvedValue(slot);
+
+      await timeSlotController.create({ body: { ...body, menuCopyFromTimeSlotId: 7 } }, {});
+
+      expect(getTimeSlotById).toHaveBeenCalledWith(7);
+      expect(createTimeSlot).not.toHaveBeenCalled();
+      expect(responseError).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe("updateMenu", () => {
+    const update = (body) => timeSlotController.updateMenu({ params: { start }, body }, {});
+
+    beforeEach(() => {
+      getTimeSlotByStart.mockResolvedValue({ timeSlotId: 12, startDateTime: new Date(start) });
+      updateTimeSlotMenu.mockResolvedValue(true);
+    });
+
+    it.each([
+      ["edits", { menuText: menu }, menu],
+      ["imports", { menuCopyFromTimeSlotId: source.timeSlotId }, menu],
+      ["deletes", { menuDeleted: true }, null],
+    ])("%s only the requested slot's menu just before it starts", async (_, body, expectedMenu) => {
+      getTimeSlotById.mockResolvedValue(source);
+
+      await update(body);
+
+      if (body.menuCopyFromTimeSlotId) expect(getTimeSlotById).toHaveBeenCalledWith(source.timeSlotId);
+      expect(updateTimeSlotMenu).toHaveBeenCalledExactlyOnceWith(new Date(start), expectedMenu);
+      expect(responseSuccess).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+      ["edit at the start time", 0, { menuText: menu }],
+      ["import after the start time", 1, { menuCopyFromTimeSlotId: source.timeSlotId }],
+      ["delete after the start time", 1, { menuDeleted: true }],
+    ])("rejects an attempted %s", async (_, elapsed, body) => {
+      vi.setSystemTime(new Date(Date.parse(start) + elapsed));
+
+      await update(body);
+
+      expect(updateTimeSlotMenu).not.toHaveBeenCalled();
+      expect(responseError).toHaveBeenCalledOnce();
+    });
+
+    it("rejects a change when the target slot does not exist", async () => {
+      getTimeSlotByStart.mockResolvedValue(null);
+
+      await update({ menuText: menu });
+
+      expect(getTimeSlotByStart).toHaveBeenCalledWith(new Date(start));
+      expect(updateTimeSlotMenu).not.toHaveBeenCalled();
+      expect(responseError).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+      ["does not exist", null],
+      ["has no menu", { timeSlotId: 7 }],
+    ])("keeps the target menu when the import source %s", async (_, slot) => {
+      getTimeSlotById.mockResolvedValue(slot);
+
+      await update({ menuCopyFromTimeSlotId: 7 });
+
+      expect(getTimeSlotById).toHaveBeenCalledWith(7);
+      expect(updateTimeSlotMenu).not.toHaveBeenCalled();
+      expect(responseError).toHaveBeenCalledOnce();
+    });
+
+    it("reports failure when the slot starts between lookup and write", async () => {
+      updateTimeSlotMenu.mockResolvedValue(false);
+
+      await update({ menuText: menu });
+
+      expect(updateTimeSlotMenu).toHaveBeenCalledWith(new Date(start), menu);
+      expect(responseError).toHaveBeenCalledOnce();
+      expect(responseSuccess).not.toHaveBeenCalled();
+    });
   });
 });
 
