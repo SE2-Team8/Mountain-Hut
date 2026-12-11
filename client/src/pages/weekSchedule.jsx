@@ -299,26 +299,30 @@ function PageWeeklySchedule() {
 													body.menuCopyFromTimeSlotId = savedData.menuCopyFromSlotId;
 												else if (savedData.selectionType == MenuSelectionType.None)
 													body.menuDeleted = true;
-
-												await api.timeslots.updateMenu(slotStartTime, body);
 												
-												// refresh selected slot from server
-												const response = await api.timeslots.get(slotStartTime);
-												const updatedSlot = response.data; 
-
-												// update the modal so the View Mode shows the new text instantly
-												setSelectedSlot(updatedSlot);
-
-												// update the weekSlots array so the main calendar is in sync
-												setWeekSlots((prevSlots) => 
-													prevSlots.map((slot) => 
-														slot.timeSlotId === updatedSlot.timeSlotId ? updatedSlot : slot
-													)
-												);
-
-												toast.success("Menu updated");
-												return updatedSlot.menu ?? "";
+												const updateMenuRes = await api.timeslots.updateMenu(slotStartTime, body);
 												
+												if (updateMenuRes.success) {
+													// refresh selected slot from server
+													const timeslotRefreshRes = await api.timeslots.get(slotStartTime);
+													const updatedSlot = timeslotRefreshRes.data; 
+
+													// update the modal so the View Mode shows the new text instantly
+													setSelectedSlot(updatedSlot);
+
+													// update the weekSlots array so the main calendar is in sync
+													setWeekSlots((prevSlots) => 
+														prevSlots.map((slot) => 
+															slot.timeSlotId === updatedSlot.timeSlotId ? updatedSlot : slot
+														)
+													);
+
+													toast.success("Menu updated");
+													return updatedSlot.menu ?? "";
+												}
+												else {
+													return currentMenu;
+												}
 											} catch (error) {
 												toast.error("Failed to update menu");
 												return currentMenu;
