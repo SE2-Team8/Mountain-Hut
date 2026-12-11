@@ -39,6 +39,7 @@ export function TimeSlotMenuEditor({ timeSlot, onMenuSaved }) {
 	};
 
   	const canSave = menuSelectionValid(draftData);
+	const canEdit = new Date(timeSlot.startDateTime).getTime() > Date.now();
 
   // view mode
   if (!isEditing) {
@@ -46,8 +47,8 @@ export function TimeSlotMenuEditor({ timeSlot, onMenuSaved }) {
 		<div className="flex flex-col gap-2"> 
 			<div className="flex items-center justify-between mt-2">
 				<dt className="text-base font-medium text-muted-foreground">Menu</dt>
-				
-				<Button 
+				{
+					canEdit && <Button 
 					variant="outline" 
 					size="sm" 
 					onClick={() => setIsEditing(true)} 
@@ -56,6 +57,7 @@ export function TimeSlotMenuEditor({ timeSlot, onMenuSaved }) {
 					<Pencil className="h-3 w-3" />
 					Edit menu
 				</Button>
+				}
 			</div>
 
 			<dd className="text-lg font-semibold text-muted-foreground">
