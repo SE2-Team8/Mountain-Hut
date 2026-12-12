@@ -50,7 +50,7 @@ const getWeekRange = (date) => {
 
   const end = new Date(start);
   end.setUTCDate(end.getUTCDate() + 6);
-
+  end.setUTCHours(23,59,59,0);
   return [start, end];
 }
 
