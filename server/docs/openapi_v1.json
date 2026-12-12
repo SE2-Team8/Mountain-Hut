@@ -12,7 +12,8 @@
 		{ "name": "Auth" },
 		{ "name": "Users" },
 		{ "name": "TimeSlots" },
-		{ "name": "Reservations" }
+		{ "name": "Reservations" },
+		{ "name": "Hikes" }
 	],
 	"paths": {
 		"/users/{userId}": {
@@ -763,6 +764,121 @@
 					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
+		},
+
+		"/hikes": {
+			"post": {
+				"tags": ["Hikes"],
+				"summary": "Create a hike",
+				"security": [{ "cookieAuth": [] }],
+				"requestBody": {
+					"required": true,
+					"content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateHikeRequest" } } }
+				},
+				"responses": {
+					"201": {
+						"description": "Hike created, returns hike id",
+						"content": { "application/json": { 
+							"schema": {
+									"allOf": [
+										{ "$ref": "#/components/schemas/Success" },
+										{
+											"type": "object",
+											"properties": {
+												"data": { "type": "integer", "minimum": 1 }
+											}
+										}
+									]
+								}
+						} }
+					},
+					"400": { "$ref": "#/components/responses/BadRequest" },
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"409": { "$ref": "#/components/responses/Conflict" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
+				}
+			},
+			"get": {
+				"tags": ["Hikes"],
+				"summary": "Get all hikes for a user",
+				"security": [{ "cookieAuth": [] }],
+				"responses": {
+					"200": {
+						"description": "Hikes retrieved",
+						"content": {
+							"application/json": {
+								"schema": {
+									"allOf": [
+										{ "$ref": "#/components/schemas/Success" },
+										{
+											"type": "object",
+											"properties": {
+												"data": { "$ref": "#/components/schemas/HikesList"}
+											}
+										}
+									]
+								}
+							}
+						}
+					},
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
+				}
+			}
+		},
+		"/hikes/active": {
+			"get": {
+				"tags": ["Hikes"],
+				"summary": "Get all active hikes. Active hikes are hikes that have a plannedStartDateTime in the past and no actualReturnDateTime set",
+				"description": "Requires role EMPLOYEE or WARDEN",
+				"security": [{ "cookieAuth": [] }],
+				"responses": {
+					"200": {
+						"description": "Hikes retrieved",
+						"content": {
+							"application/json": {
+								"schema": {
+									"allOf": [
+										{ "$ref": "#/components/schemas/Success" },
+										{
+											"type": "object",
+											"properties": {
+												"data": { "$ref": "#/components/schemas/HikesList"}
+											}
+										}
+									]
+								}
+							}
+						}
+					},
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
+				}
+			}
+		},
+		"/hikes/{id}": {
+			"patch": {
+				"tags": ["Hikes"],
+				"summary": "Mark a hike as safely completed, or cancelled.",
+				"security": [{ "cookieAuth": [] }],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": {"type": "integer", "minimum": 1}, "description": "The hike id" }
+				],
+				"responses": {
+					"200": {
+						"description": "Hike updated.",
+						"content": { "application/json": { 
+							"schema": { "$ref": "#/components/schemas/Success" }
+						} }
+					},
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"403": { "$ref": "#/components/responses/Forbidden" },
+					"404": { "$ref": "#/components/responses/NotFound" },
+					"409": { "$ref": "#/components/responses/Conflict" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
+				}
+			}
 		}
 	},
 	"components": {
@@ -880,6 +996,27 @@
 					"menu": { "type": "string" }
 				}
 			},
+			
+			"Hike": {
+				"type": "object",
+				"required": ["hikeId", "hikerId", "hikerFullName", "destination", "route",
+					"passagePoints", "plannedStartDateTime", "expectedReturnDateTime"],
+				"properties": {
+					"hikeId": { "type": "integer", "minimum": 1  },
+					"hikerId": { "type": "integer", "minimum": 1  },
+					"hikerFullName": { "type": "string" },
+					"destination": { "type": "string" },
+					"route": { "type": "string" },
+					"passagePoints": {
+						"type": "array",
+						"description": "Intermediate passage points of the hike, as strings.",
+						"items": { "type": "string" }
+					},
+					"plannedStartDateTime": { "type": "string", "format": "date-time" },
+					"expectedReturnDateTime": { "type": "string", "format": "date-time" },
+					"actualReturnDateTime": { "type": "string", "format": "date-time"}
+				}
+			},
 			"TimeSlotAvailable": {
 				"type": "object",
 				"required": ["timeSlotId", "available", "freeSeats", "tables"],
@@ -968,6 +1105,7 @@
 					"tmpHikerPhone": { "type": "string" }
 				}
 			},
+			
 			"DietaryRequirement": {
 				"type": "object",
 				"required": ["allergies", "description"],
@@ -1027,6 +1165,26 @@
 				"description": "List of reservations",
 				"items": { "$ref": "#/components/schemas/Reservation" }
 			},
+			"CreateHikeRequest": {
+				"type": "object",
+				"required": ["destination", "route", "passagePoints", "plannedStartDateTime", "expectedReturnDateTime"],
+				"properties": {
+					"destination": { "type": "string" },
+					"route": { "type": "string" },
+					"passagePoints": {
+						"type": "array",
+						"description": "Intermediate passage points of the hike, as strings.",
+						"items": { "type": "string" }
+					},
+					"plannedStartDateTime": { "type": "string", "format": "date-time", "description": "It must be in the future." },
+					"expectedReturnDateTime": { "type": "string", "format": "date-time", "description": "It must be after plannedStartDateTime." }
+				}
+			},
+			"HikesList": {
+				"type": "array",
+				"items": { "$ref": "#/components/schemas/Hike"}
+			},
+
 			"Error": {
 				"type": "object",
 				"required": ["success", "data", "message"],
