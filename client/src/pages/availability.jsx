@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { SlotMenu } from "@/components/ui/slotMenu";
 import { dateAndTimeStringsToDate, formatDateTime, getLocalDateValue } from "@/utils/date";
 import { Link } from "react-router";
  
@@ -50,7 +51,8 @@ function PageAvailability() {
   const { control, handleSubmit, formState, setValue } = form;
   const date = useWatch({ control, name: "date" });
   const timeSlotId = useWatch({ control, name: "timeSlotId" });
-  const slots = (dayAvailability.slots ?? []).filter(isBookable);
+  const slots = dayAvailability.date === date ? dayAvailability.slots.filter(isBookable) : [];
+  const selectedSlot = slots.find((slot) => slot.timeSlotId === Number(timeSlotId));
   const dateIsValid = date && !Number.isNaN(new Date(date).getTime());
  
   const fetchAvailability = useCallback(async (selectedDate, isCurrent = () => true) => {
@@ -92,7 +94,6 @@ function PageAvailability() {
   async function handleCheckAvailability(values) {
 	  const requestedPartySize = values.partySize;
     setResult(null);
-    const selectedSlot = slots.find((s) => s.timeSlotId === values.timeSlotId);
     if (!selectedSlot) return;
  
     const requestedStart = selectedSlot.startDateTime;
@@ -105,6 +106,12 @@ function PageAvailability() {
       });
  
       if (response?.success && response.data) {
+        setDayAvailability((current) => ({
+          ...current,
+          slots: current.slots.map((slot) => slot.timeSlotId === response.data.timeSlotId
+            ? { ...slot, menu: response.data.menu }
+            : slot),
+        }));
         setResult({
           kind: "checked",
           data: response.data,
@@ -194,6 +201,8 @@ function PageAvailability() {
                               key={slot.timeSlotId}
                               type="button"
                               variant={isSelected ? "default" : "outline"}
+                              aria-pressed={isSelected}
+                              disabled={formState.isSubmitting}
                               className="h-auto min-h-14 justify-between px-4 py-2 text-left"
                               onClick={() => {
                                 field.onChange(String(slot.timeSlotId));
@@ -212,6 +221,8 @@ function PageAvailability() {
                 )}
               />
  
+              <SlotMenu key={timeSlotId} menu={selectedSlot?.menu} />
+
               <Controller
                 name="partySize"
                 control={control}
@@ -333,4 +344,3 @@ function PageAvailability() {
 }
  
 export default PageAvailability;
- 
