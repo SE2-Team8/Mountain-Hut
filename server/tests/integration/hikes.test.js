@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterAll, afterEach, vi } 
 import request from "supertest";
 import app from "../../index.js";
 import db from "../../config/db.js";
-import { queryGet, queryRun } from "../../utils/query.js";
+import { queryAll, queryGet, queryRun } from "../../utils/query.js";
 import { dateToStringISO } from "../../utils/dateTimeFormatter.js";
 import {
 	initSchema, resetDb, expectEnvelope, freezeTime, loginAs,
@@ -11,14 +11,16 @@ import {
 } from "../helpers/helpers.js";
 
 
-const BEFORE_ALL_HIKES = "2027-03-09T12:30:00Z";
+const BEFORE_ALL_HIKES = "2027-03-09T12:30:000Z";
 const DATE_1 = "2027-03-20T12:00:00.000Z";
+const DATE_BETWEEN_1_AND_2 = "2027-03-20T18:00:00.000Z";
 const DATE_2 = "2027-03-21T14:00:00.000Z";
-const DATE_3 = "2027-03-21T14:00:00.000Z";
-const DATE_4 = "2027-03-21T14:00:00.000Z";
+const DATE_BETWEEN_2_AND_3 = "2027-03-22T16:21:00.000Z";
+const DATE_3 = "2027-03-23T16:21:00.000Z";
+const DATE_BETWEEN_3_AND_4 = "2027-03-24T12:20:00.000Z";
+const DATE_4 = "2027-03-25T20:20:00.000Z";
 
 const loginHiker1 = () => loginAs(HIKER_USER_1.email, HIKER_USER_1.password);
-const loginHiker2 = () => loginAs(HIKER_USER_2.email, HIKER_USER_2.password);
 
 const UNASSIGNED_HIKE_1 = (from, to) => {
 	return {
@@ -57,14 +59,20 @@ const UNASSIGNED_HIKE_WITH_PASSAGE_POINTS = (from, to) => {
 	};
 }
 
-async function storedMenu(slotOrStartISO) {
-	const start = typeof slotOrStartISO === "string" ? slotOrStartISO : slotOrStartISO.startISO;
-	const row = await queryGet("SELECT menu FROM timeSlots WHERE startDateTime = ?", [start]);
-	return row === undefined ? undefined : row.menu;
+async function getAllHikeRows() {
+	return queryAll("SELECT * FROM hikes", []);
 }
 
-async function getHikeRow(userId, start) {
-	return queryGet("SELECT * FROM hikes WHERE plannedStartDateTime = ?", [dateToStringISO(new Date(start))]);
+async function getHikeRows(startDateTime, userId) {
+	let params = [new Date(startDateTime).toISOString()];
+	let sql = "SELECT * FROM hikes WHERE plannedStartDateTime = ?";
+
+	if (userId !== undefined && userId !== null) {
+		sql += " AND userId = ?";
+		params.push(userId);
+	}
+
+	return queryAll(sql, params);
 }
 
 async function writeHikeFromFields(userId, plannedStartDateTime, expectedReturnDateTime, destination,
@@ -101,10 +109,14 @@ describe("GET /api/hikes", () => {
     it("GET /api/hikes returns the correct data for hikes", async () => {
 		let expectedHike1 = UNASSIGNED_HIKE_1(DATE_1, DATE_2);
 		let expectedHike2 = UNASSIGNED_HIKE_2(DATE_2, DATE_3);
+		let expectedHike3 = UNASSIGNED_HIKE_WITH_PASSAGE_POINTS(DATE_3, DATE_4);
 		expectedHike2.actualReturnDateTime = DATE_4;
 
 		await writeHikeFromHikeObj(HIKER_USER_1.userId, expectedHike1);
 		await writeHikeFromHikeObj(HIKER_USER_1.userId, expectedHike2);
+
+		// to test that only this user hikes are retrieved
+		await writeHikeFromHikeObj(HIKER_USER_2.userId, expectedHike3);
 
 		expectedHike1.hikerId = HIKER_USER_1.userId;
 		expectedHike1.hikerFullName = HIKER_USER_1.fullName;
@@ -146,16 +158,247 @@ describe("GET /api/hikes", () => {
 	});
 });
 
-// describe("POST /api/hikes", () => {
-	// TODO:
-	// - happy path
-	// - wrong fields in body
-	// - no hikes
-	// - no login
-	// - time overlap
-	// - in the past
-	// - DB row written correctly
-// });
+describe("POST /api/hikes", () => {
+	// happy path (DB also written correctly)
+	it.each([
+		UNASSIGNED_HIKE_1(DATE_1, DATE_2),
+		UNASSIGNED_HIKE_WITH_PASSAGE_POINTS(DATE_3, DATE_4)
+	])
+	("POST /api/hikes everything goes smooth when request is correct", async (expectedHike) => {
+		const agent = await loginHiker1();
+		const res = await agent.post(`/api/hikes`).send({
+			destination: expectedHike.destination,
+			route: expectedHike.route,
+			passagePoints: expectedHike.passagePoints,
+			plannedStartDateTime: expectedHike.plannedStartDateTime,
+			expectedReturnDateTime: expectedHike.expectedReturnDateTime
+		});
+		expect(res.status).toBe(201);
+		expectEnvelope(res, true);
+		expect(res.body.data).toEqual(1);
+		expect(await getHikeRows(expectedHike.plannedStartDateTime)).toHaveLength(1);
+	});
+
+	// wrong destination
+	it.each([
+		null,
+		undefined,
+		"",
+		12,
+		{ description: "some string" }
+	])
+	("POST /api/hikes 422 when providing invalid body fields", async (destination) => {
+		const hike = UNASSIGNED_HIKE_WITH_PASSAGE_POINTS(DATE_1, DATE_2);
+		const agent = await loginHiker1();
+		const res = await agent.post(`/api/hikes`).send({
+			destination: destination,
+			route: hike.route,
+			passagePoints: hike.passagePoints,
+			plannedStartDateTime: hike.plannedStartDateTime,
+			expectedReturnDateTime: hike.expectedReturnDateTime
+		});
+		expect(res.status).toBe(422);
+		expectEnvelope(res, false);
+		expect(await getAllHikeRows()).toHaveLength(0);
+	});
+
+
+	// wrong route
+	it.each([
+		null,
+		undefined,
+		"",
+		12,
+		{ description: "some string" }
+	])
+	("POST /api/hikes 422 when providing invalid body fields", async (route) => {
+		const hike = UNASSIGNED_HIKE_WITH_PASSAGE_POINTS(DATE_1, DATE_2);
+		const agent = await loginHiker1();
+		const res = await agent.post(`/api/hikes`).send({
+			destination: hike.destination,
+			route: route,
+			passagePoints: hike.passagePoints,
+			plannedStartDateTime: hike.plannedStartDateTime,
+			expectedReturnDateTime: hike.expectedReturnDateTime
+		});
+		expect(res.status).toBe(422);
+		expectEnvelope(res, false);
+		expect(await getAllHikeRows()).toHaveLength(0);
+	});
+
+	// wrong passage points
+	it.each([
+		null,
+		undefined,
+		"",
+		12,
+		[{ description: "some string"}],
+		[1, 2],
+		["", ""],
+		["", "some string"],
+	])
+	("POST /api/hikes 422 when providing invalid body fields", async (passagePoints) => {
+		const hike = UNASSIGNED_HIKE_WITH_PASSAGE_POINTS(DATE_1, DATE_2);
+		const agent = await loginHiker1();
+		const res = await agent.post(`/api/hikes`).send({
+			destination: hike.destination,
+			route: hike.route,
+			passagePoints: passagePoints,
+			plannedStartDateTime: hike.plannedStartDateTime,
+			expectedReturnDateTime: hike.expectedReturnDateTime
+		});
+		expect(res.status).toBe(422);
+		expectEnvelope(res, false);
+		expect(await getAllHikeRows()).toHaveLength(0);
+	});
+
+	// wrong planned start dateTime
+	it.each([
+		null,
+		undefined,
+		"",
+		12,
+		["2028-12-10T11:02:00.156Z"],
+		"2028-12-10",
+	])
+	("POST /api/hikes 422 when providing invalid body fields", async (plannedStartDateTime) => {
+		const hike = UNASSIGNED_HIKE_WITH_PASSAGE_POINTS(DATE_1, DATE_2);
+		const agent = await loginHiker1();
+		const res = await agent.post(`/api/hikes`).send({
+			destination: hike.destination,
+			route: hike.route,
+			passagePoints: hike.passagePoints,
+			plannedStartDateTime: plannedStartDateTime,
+			expectedReturnDateTime: hike.expectedReturnDateTime
+		});
+		expect(res.status).toBe(422);
+		expectEnvelope(res, false);
+		expect(await getAllHikeRows()).toHaveLength(0);
+	});
+
+	// wrong expected return dateTime
+	it.each([
+		null,
+		undefined,
+		"",
+		12,
+		["2028-12-10T11:02:00.156Z"],
+		"2028-12-10",
+	])
+	("POST /api/hikes 422 when providing invalid body fields", async (expectedReturnDateTime) => {
+		const hike = UNASSIGNED_HIKE_WITH_PASSAGE_POINTS(DATE_1, DATE_2);
+		const agent = await loginHiker1();
+		const res = await agent.post(`/api/hikes`).send({
+			destination: hike.destination,
+			route: hike.route,
+			passagePoints: hike.passagePoints,
+			plannedStartDateTime: hike.plannedStartDateTime,
+			expectedReturnDateTime: expectedReturnDateTime
+		});
+		expect(res.status).toBe(422);
+		expectEnvelope(res, false);
+		expect(await getAllHikeRows()).toHaveLength(0);
+	});
+
+	// additional body fields
+	it("POST /api/hikes 422 when providing additional body fields", async () => {
+		const hike = UNASSIGNED_HIKE_WITH_PASSAGE_POINTS(DATE_1, DATE_2);
+		const agent = await loginHiker1();
+		const res = await agent.post(`/api/hikes`).send({
+			destination: hike.destination,
+			route: hike.route,
+			passagePoints: hike.passagePoints,
+			plannedStartDateTime: hike.plannedStartDateTime,
+			expectedReturnDateTime: hike.expectedReturnDateTime,
+			actualReturnDateTime: "2027-12-13T14:02:00.156Z"
+		});
+		expect(res.status).toBe(422);
+		expectEnvelope(res, false);
+		expect(await getAllHikeRows()).toHaveLength(0);
+	});
+
+	// no login
+	it("POST /api/hikes 401 when not logged", async () => {
+		const hike = UNASSIGNED_HIKE_WITH_PASSAGE_POINTS(DATE_1, DATE_2);
+		const res = await request(app).post(`/api/hikes`).send({
+			destination: hike.destination,
+			route: hike.route,
+			passagePoints: hike.passagePoints,
+			plannedStartDateTime: hike.plannedStartDateTime,
+			expectedReturnDateTime: hike.expectedReturnDateTime,
+		});
+		expect(res.status).toBe(401);
+		expectEnvelope(res, false);
+		expect(await getAllHikeRows()).toHaveLength(0);
+	});
+
+
+	// time overlap
+	it.each([
+		[DATE_1, DATE_BETWEEN_2_AND_3],
+		[DATE_BETWEEN_2_AND_3, DATE_4],
+		[DATE_1, DATE_4],
+		[DATE_BETWEEN_2_AND_3, DATE_3],
+	])("POST /api/hikes 409 when overlap with another hike", async (from, to) => {
+		await writeHikeFromHikeObj(HIKER_USER_1.userId,
+			UNASSIGNED_HIKE_WITH_PASSAGE_POINTS(DATE_2, DATE_BETWEEN_3_AND_4));
+		const hike = UNASSIGNED_HIKE_WITH_PASSAGE_POINTS(from, to);
+		const agent = await loginHiker1();
+		const res = await agent.post(`/api/hikes`).send({
+			destination: hike.destination,
+			route: hike.route,
+			passagePoints: hike.passagePoints,
+			plannedStartDateTime: hike.plannedStartDateTime,
+			expectedReturnDateTime: hike.expectedReturnDateTime,
+		});
+		expect(res.status).toBe(409);
+		expectEnvelope(res, false);
+		expect(await getHikeRows(from)).toHaveLength(0);
+	});
+
+	// time overlap border checks
+	it.each([
+		[DATE_1, DATE_2],
+		[DATE_3, DATE_4],
+	])("POST /api/hikes 201 when no real overlap with another hike", async (from, to) => {
+		await writeHikeFromHikeObj(HIKER_USER_1.userId,
+			UNASSIGNED_HIKE_WITH_PASSAGE_POINTS(DATE_2, DATE_3));
+		const hike = UNASSIGNED_HIKE_WITH_PASSAGE_POINTS(from, to);
+		const agent = await loginHiker1();
+		const res = await agent.post(`/api/hikes`).send({
+			destination: hike.destination,
+			route: hike.route,
+			passagePoints: hike.passagePoints,
+			plannedStartDateTime: hike.plannedStartDateTime,
+			expectedReturnDateTime: hike.expectedReturnDateTime,
+		});
+		expect(res.status).toBe(201);
+		expectEnvelope(res, true);
+		expect(await getHikeRows(from)).toHaveLength(1);
+	});
+
+	// hike in the past
+	it.each([
+		[DATE_1, DATE_3],
+		[DATE_2, DATE_3],
+		[DATE_3, DATE_BETWEEN_2_AND_3],
+	])("POST /api/hikes 400 when some dates are in the past or out of order", async (from, to) => {
+		freezeTime(DATE_2);
+		const hike = UNASSIGNED_HIKE_WITH_PASSAGE_POINTS(from, to);
+		const agent = await loginHiker1();
+		const res = await agent.post(`/api/hikes`).send({
+			destination: hike.destination,
+			route: hike.route,
+			passagePoints: hike.passagePoints,
+			plannedStartDateTime: hike.plannedStartDateTime,
+			expectedReturnDateTime: hike.expectedReturnDateTime,
+		});
+		expect(res.status).toBe(400);
+		expectEnvelope(res, false);
+		expect(await getHikeRows(from)).toHaveLength(0);
+	});
+
+});
 
 // for the future
 // describe("GET /api/hikes/active", () => {
