@@ -1000,7 +1000,7 @@
 			"Hike": {
 				"type": "object",
 				"required": ["hikeId", "hikerId", "hikerFullName", "destination", "route",
-					"passagePoints", "plannedStartDateTime", "expectedReturnDateTime"],
+					"passagePoints", "plannedStartDateTime", "expectedReturnDateTime", "isLate"],
 				"properties": {
 					"hikeId": { "type": "integer", "minimum": 1  },
 					"hikerId": { "type": "integer", "minimum": 1  },
@@ -1014,7 +1014,8 @@
 					},
 					"plannedStartDateTime": { "type": "string", "format": "date-time" },
 					"expectedReturnDateTime": { "type": "string", "format": "date-time" },
-					"actualReturnDateTime": { "type": "string", "format": "date-time"}
+					"actualReturnDateTime": { "type": "string", "format": "date-time", "nullable": true },
+					"isLate": { "type": "boolean", "description": "True while the hike is open and the expected return time has passed." }
 				}
 			},
 			"TimeSlotAvailable": {

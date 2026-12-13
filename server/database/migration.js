@@ -6,6 +6,7 @@ function createDBTables() {
 	`DROP TABLE IF EXISTS tables`,
 	`DROP TABLE IF EXISTS reservations`,
 	`DROP TABLE IF EXISTS timeSlots`,
+	`DROP TABLE IF EXISTS hikes`,
 	`DROP TABLE IF EXISTS users`,
 	`CREATE TABLE IF NOT EXISTS users (
 		userId INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -22,6 +23,17 @@ function createDBTables() {
 		passwordSetupExpiresAt INTEGER,
 		passwordResetTokenHash TEXT UNIQUE,
 		passwordResetExpiresAt INTEGER
+	)`,
+	`CREATE TABLE IF NOT EXISTS hikes (
+		hikeId INTEGER PRIMARY KEY AUTOINCREMENT,
+		userId INTEGER NOT NULL,
+		destination TEXT NOT NULL,
+		route TEXT NOT NULL,
+		passagePoints TEXT NOT NULL,
+		plannedStartDateTime TEXT NOT NULL,
+		expectedReturnDateTime TEXT NOT NULL,
+		actualReturnDateTime TEXT,
+		FOREIGN KEY (userId) REFERENCES users(userId)
 	)`,
 	`CREATE TABLE IF NOT EXISTS timeSlots (
 		timeSlotId INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -73,6 +85,7 @@ function deleteDBData() {
 	`DELETE FROM tables`,
 	`DELETE FROM timeSlots`,
 	`DELETE FROM reservations`,
+	`DELETE FROM hikes`,
 	`DELETE FROM users`,
 	`DELETE FROM sqlite_sequence`,
 	];
