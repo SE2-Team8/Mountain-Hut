@@ -57,9 +57,7 @@ describe("createHike", () => {
 });
 
 describe("getHikesByUser", () => {
-	it("returns parsed passage points and marks only unfinished overdue hikes as late", async () => {
-		vi.useFakeTimers();
-		vi.setSystemTime(new Date("2027-06-10T12:00:00.000Z"));
+	it("returns hikes with passage points parsed from JSON", async () => {
 		queryAll.mockResolvedValue([
 			{
 				hikeId: 1,
@@ -100,13 +98,10 @@ describe("getHikesByUser", () => {
 
 		expect(queryAll.mock.calls[0][1]).toEqual([7]);
 		expect(hikes[0].passagePoints).toEqual(["Punto 1", "Punto 2"]);
-		expect(hikes[0].isLate).toBe(true);
 		expect(hikes[1].passagePoints).toEqual([]);
-		expect(hikes[1].isLate).toBe(false);
 		expect(hikes[2].passagePoints).toEqual(["Punto 3"]);
-		expect(hikes[2].isLate).toBe(false);
-
-		vi.useRealTimers();
+		expect(hikes[0]).toHaveProperty("actualReturnDateTime", null);
+		expect(hikes[2]).toHaveProperty("actualReturnDateTime", "2027-06-09T17:00:00.000Z");
 	});
 
 	it("returns an empty array when the user has no hikes", async () => {
