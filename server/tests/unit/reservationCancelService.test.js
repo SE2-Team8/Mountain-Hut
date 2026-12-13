@@ -23,7 +23,7 @@ import { withTransaction } from "../../utils/query.js";
 import { getReservationById, markReservationCancelled } from "../../repositories/reservationRepository.js";
 import { cancelReservation } from "../../services/reservationService.js";
 
-const NOW = Date.parse("2027-03-01T12:00:00Z");
+const NOW = Date.parse("2027-03-01T12:00:00.000Z");
 const HOUR = 3600e3;
 const OWNER = 3;
 const OTHER_USER = 4;

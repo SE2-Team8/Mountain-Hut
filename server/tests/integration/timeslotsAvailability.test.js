@@ -6,8 +6,8 @@ import { clear_db, initSchema, resetDb, expectEnvelope, SLOTS, loginAs, loginAsR
 import { dateToStringISO } from "../../utils/dateTimeFormatter.js";
 
 const [S1, S2, S3, S4] = SLOTS;
-const NOW = "2027-03-09T12:30:00Z";
-const FAR_IN_THE_FUTURE = "3027-03-09T12:30:00Z";
+const NOW = "2027-03-09T12:30:00.000Z";
+const FAR_IN_THE_FUTURE = "3027-03-09T12:30:00.000Z";
 
 
 beforeAll(initSchema);

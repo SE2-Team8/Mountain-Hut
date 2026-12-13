@@ -14,9 +14,9 @@ import {
 	SLOTS,
 } from "../helpers/helpers.js";
 
-const NOW = "2027-03-09T12:30:00Z";
-const SOURCE_WEEK = "2027-03-10T12:00:00Z";
-const FIRST_TARGET_WEEK = "2027-03-22T12:00:00Z";
+const NOW = "2027-03-09T12:30:00.000Z";
+const SOURCE_WEEK = "2027-03-10T12:00:00.000Z";
+const FIRST_TARGET_WEEK = "2027-03-22T12:00:00.000Z";
 const SOURCE_MENU = "Lunch menu";
 
 beforeAll(initSchema);
@@ -42,20 +42,20 @@ describe("GET /api/timeslots/weekly-schedule", () => {
 	it("requires an employee or warden session", async () => {
 		const anonymousResponse = await request(app)
 			.get("/api/timeslots/weekly-schedule")
-			.query({ fromDate: SOURCE_WEEK, toDate: "2027-03-20T12:00:00Z" });
+			.query({ fromDate: SOURCE_WEEK, toDate: "2027-03-20T12:00:00.000Z" });
 		expect(anonymousResponse.status).toBe(401);
 		expectEnvelope(anonymousResponse, false);
 
 		const hikerResponse = await (await loginAsRole("hiker"))
 			.get("/api/timeslots/weekly-schedule")
-			.query({ fromDate: SOURCE_WEEK, toDate: "2027-03-20T12:00:00Z" });
+			.query({ fromDate: SOURCE_WEEK, toDate: "2027-03-20T12:00:00.000Z" });
 		expect(hikerResponse.status).toBe(403);
 		expectEnvelope(hikerResponse, false);
 	});
 
 	it.each([
 		["missing dates", {}],
-		["an invalid date", { fromDate: "not-a-date", toDate: "2027-03-20T12:00:00Z" }],
+		["an invalid date", { fromDate: "not-a-date", toDate: "2027-03-20T12:00:00.000Z" }],
 	])("answers 422 for %s", async (_description, query) => {
 		const res = await (await loginAsRole("employee"))
 			.get("/api/timeslots/weekly-schedule")
@@ -68,7 +68,7 @@ describe("GET /api/timeslots/weekly-schedule", () => {
 	it("answers 400 when fromDate is after toDate", async () => {
 		const res = await (await loginAsRole("employee"))
 			.get("/api/timeslots/weekly-schedule")
-			.query({ fromDate: "2027-03-20T12:00:00Z", toDate: SOURCE_WEEK });
+			.query({ fromDate: "2027-03-20T12:00:00.000Z", toDate: SOURCE_WEEK });
 
 		expect(res.status).toBe(400);
 		expectEnvelope(res, false);
@@ -81,18 +81,18 @@ describe("GET /api/timeslots/weekly-schedule", () => {
 
 		const res = await (await loginAsRole("employee"))
 			.get("/api/timeslots/weekly-schedule")
-			.query({ fromDate: SOURCE_WEEK, toDate: "2027-03-20T12:00:00Z" });
+			.query({ fromDate: SOURCE_WEEK, toDate: "2027-03-20T12:00:00.000Z" });
 
 		expect(res.status).toBe(200);
 		expectEnvelope(res, true);
 		expect(res.body.data).toEqual([
 			{
-				weekStartDate: "2027-03-08T00:00:00Z",
+				weekStartDate: "2027-03-08T00:00:00.000Z",
 				hasTimeslots: true,
 				hasReservations: true,
 			},
 			{
-				weekStartDate: "2027-03-15T00:00:00Z",
+				weekStartDate: "2027-03-15T00:00:00.000Z",
 				hasTimeslots: false,
 				hasReservations: false,
 			},
@@ -133,7 +133,7 @@ describe("POST /api/timeslots/copy-schedule", () => {
 	it("answers 404 when the source week has no timeslots", async () => {
 		const res = await (await loginAsRole("employee"))
 			.post("/api/timeslots/copy-schedule")
-			.send({ fromDate: "2027-03-16T12:00:00Z", toDates: [FIRST_TARGET_WEEK], copyMenus: false });
+			.send({ fromDate: "2027-03-16T12:00:00.000Z", toDates: [FIRST_TARGET_WEEK], copyMenus: false });
 
 		expect(res.status).toBe(404);
 		expectEnvelope(res, false);
@@ -142,7 +142,7 @@ describe("POST /api/timeslots/copy-schedule", () => {
 	it("answers 400 when a target week is in the past", async () => {
 		const res = await (await loginAsRole("employee"))
 			.post("/api/timeslots/copy-schedule")
-			.send({ fromDate: SOURCE_WEEK, toDates: ["2027-03-10T12:00:00Z"], copyMenus: false });
+			.send({ fromDate: SOURCE_WEEK, toDates: ["2027-03-10T12:00:00.000Z"], copyMenus: false });
 
 		expect(res.status).toBe(400);
 		expectEnvelope(res, false);
@@ -151,14 +151,14 @@ describe("POST /api/timeslots/copy-schedule", () => {
 	it("answers 409 when a target week contains reservations", async () => {
 		const employee = await loginAsRole("employee");
 		const slotResponse = await employee.post("/api/timeslots").send({
-			startDateTime: "2027-03-23T12:30:00Z",
-			endDateTime: "2027-03-23T14:30:00Z",
+			startDateTime: "2027-03-23T12:30:00.000Z",
+			endDateTime: "2027-03-23T14:30:00.000Z",
 			tables: [{ tableNumber: 1, totalSeats: 4 }],
 			menuText: "Lunch",
 		});
 		expect(slotResponse.status).toBe(201);
 
-		const targetSlotId = await getTimeSlotId("2027-03-23T12:30:00Z");
+		const targetSlotId = await getTimeSlotId("2027-03-23T12:30:00.000Z");
 		const reservationResponse = await book(await loginAsRole("hiker"), targetSlotId);
 		expect(reservationResponse.status).toBe(201);
 
@@ -181,7 +181,7 @@ describe("POST /api/timeslots/copy-schedule", () => {
 		const employee = await loginAsRole("employee");
 		const res = await employee.post("/api/timeslots/copy-schedule").send({
 			fromDate: SOURCE_WEEK,
-			toDates: [FIRST_TARGET_WEEK, "2027-03-29T12:00:00Z"],
+			toDates: [FIRST_TARGET_WEEK, "2027-03-29T12:00:00.000Z"],
 			copyMenus,
 		});
 
@@ -191,7 +191,7 @@ describe("POST /api/timeslots/copy-schedule", () => {
 
 		const copiedSlots = await request(app)
 			.get("/api/timeslots")
-			.query({ from: "2027-03-22T00:00:00Z", to: "2027-04-04T23:59:59Z" });
+			.query({ from: "2027-03-22T00:00:00.000Z", to: "2027-04-04T23:59:59Z" });
 		expect(copiedSlots.status).toBe(200);
 		expectEnvelope(copiedSlots, true);
 

@@ -12,9 +12,9 @@ import { getAllTimeSlots, getTimeSlotByStart, getTimeSlotById, checkSlotAvailabi
 import { stringISOToDate } from "../../utils/dateTimeFormatter.js";
 
 const rows = [
-  { timeSlotId: 1, startDateTime: "2027-03-10T12:30:00Z", endDateTime: "2027-03-10T14:30:00Z", freeSeats: 20 },
-  { timeSlotId: 2, startDateTime: "2027-03-10T18:30:00Z", endDateTime: "2027-03-10T19:30:00Z", freeSeats: 5 },
-  { timeSlotId: 3, startDateTime: "2027-03-11T12:00:00Z", endDateTime: "2027-03-11T14:00:00Z", freeSeats: null },
+  { timeSlotId: 1, startDateTime: "2027-03-10T12:30:00.000Z", endDateTime: "2027-03-10T14:30:00.000Z", freeSeats: 20 },
+  { timeSlotId: 2, startDateTime: "2027-03-10T18:30:00.000Z", endDateTime: "2027-03-10T19:30:00.000Z", freeSeats: 5 },
+  { timeSlotId: 3, startDateTime: "2027-03-11T12:00:00.000Z", endDateTime: "2027-03-11T14:00:00.000Z", freeSeats: null },
 ];
 
 const tableList = [
@@ -25,8 +25,8 @@ const tableList = [
 
 const seededAvailabilitySlot = {
 	timeSlotId: 1,
-	startDateTime: "2027-03-10T12:30:00Z",
-	endDateTime: "2027-03-10T14:30:00Z",
+	startDateTime: "2027-03-10T12:30:00.000Z",
+	endDateTime: "2027-03-10T14:30:00.000Z",
 	freeSeats: 34,
 };
 const seededAvailabilityTables = [
@@ -62,17 +62,17 @@ describe("getAllTimeSlots", () => {
   });
 
   it("filters by 'from'", async () => {
-    const slots = await getAllTimeSlots(new Date("2027-03-10T18:00:00Z"));
+    const slots = await getAllTimeSlots(new Date("2027-03-10T18:00:00.000Z"));
     expect(slots.map((s) => s.timeSlotId)).toEqual([2, 3]);
   });
 
   it("filters by 'to'", async () => {
-    const slots = await getAllTimeSlots(null, new Date("2027-03-10T18:30:00Z"));
+    const slots = await getAllTimeSlots(null, new Date("2027-03-10T18:30:00.000Z"));
     expect(slots.map((s) => s.timeSlotId)).toEqual([1, 2]);
   });
 
   it("filters by a day range", async () => {
-    const slots = await getAllTimeSlots(new Date("2027-03-10T00:00:00Z"), new Date("2027-03-10T23:59:59Z"));
+    const slots = await getAllTimeSlots(new Date("2027-03-10T00:00:00.000Z"), new Date("2027-03-10T23:59:59Z"));
     expect(slots.map((s) => s.timeSlotId)).toEqual([1, 2]);
   });
 });
@@ -80,22 +80,22 @@ describe("getAllTimeSlots", () => {
 describe("getTimeSlotByStart", () => {
   it("only uses columns that exist in the schema", async () => {
     queryGet.mockResolvedValue(rows[0]);
-    await getTimeSlotByStart(new Date("2027-03-10T12:30:00Z"));
+    await getTimeSlotByStart(new Date("2027-03-10T12:30:00.000Z"));
 
     expect(queryGet.mock.calls[0][0]).not.toMatch(/occupiedSeats/);
   });
 
   it("returns the slot found", async () => {
     queryGet.mockResolvedValue(rows[0]);
-    const slot = await getTimeSlotByStart(new Date("2027-03-10T12:30:00Z"));
+    const slot = await getTimeSlotByStart(new Date("2027-03-10T12:30:00.000Z"));
 
     expect(slot.timeSlotId).toBe(1);
-    expect(queryGet.mock.calls[0][1]).toEqual(["2027-03-10T12:30:00Z"]);
+    expect(queryGet.mock.calls[0][1]).toEqual(["2027-03-10T12:30:00.000Z"]);
   });
 
   it("returns null when the slot does not exist", async () => {
     queryGet.mockResolvedValue(undefined);
-    expect(await getTimeSlotByStart(new Date("2027-03-10T12:30:00Z"))).toBeNull();
+    expect(await getTimeSlotByStart(new Date("2027-03-10T12:30:00.000Z"))).toBeNull();
   });
 });
 
@@ -175,8 +175,8 @@ describe("createTimeSlot", () => {
   it("slotId is correct", async () => {
     queryRun.mockResolvedValue({ lastID: 42 });
     let slotId = await createTimeSlot(
-		stringISOToDate("2027-03-11T12:00:00Z"),
-		stringISOToDate("2027-03-12T12:00:00Z"),
+		stringISOToDate("2027-03-11T12:00:00.000Z"),
+		stringISOToDate("2027-03-12T12:00:00.000Z"),
 		tableList, null);
 
     expect(slotId).toBe(42);
@@ -185,8 +185,8 @@ describe("createTimeSlot", () => {
   it("created tables are correct when passing table list", async () => {
 	queryRun.mockResolvedValue({ lastID: 42 });
     await createTimeSlot(
-		stringISOToDate("2027-03-11T12:00:00Z"),
-		stringISOToDate("2027-03-12T12:00:00Z"),
+		stringISOToDate("2027-03-11T12:00:00.000Z"),
+		stringISOToDate("2027-03-12T12:00:00.000Z"),
 		tableList, null);
 
 	let expectedTables = [...tableList];
@@ -202,8 +202,8 @@ describe("createTimeSlot", () => {
 	queryRun.mockResolvedValue({ lastID: 42 });
 	queryAll.mockResolvedValue(tableList);
     await createTimeSlot(
-		stringISOToDate("2027-03-11T12:00:00Z"),
-		stringISOToDate("2027-03-12T12:00:00Z"),
+		stringISOToDate("2027-03-11T12:00:00.000Z"),
+		stringISOToDate("2027-03-12T12:00:00.000Z"),
 		null, 12);
 
 	let expectedTables = [...tableList];
@@ -277,35 +277,35 @@ describe("time slot menus", () => {
 describe("getWeeksSchedule", () => {
   
   it("returns all weeks in range with correct timeslot and reservation flags", async () => {
-    const fromDate = new Date("2027-03-10T12:00:00Z");
-    const toDate = new Date("2027-03-24T12:00:00Z");
+    const fromDate = new Date("2027-03-10T12:00:00.000Z");
+    const toDate = new Date("2027-03-24T12:00:00.000Z");
 
     queryAll.mockResolvedValue([
-      { timeSlotId: 1, startDateTime: "2027-03-11T12:00:00Z", numReservations: 2 },
-      { timeSlotId: 2, startDateTime: "2027-03-25T18:00:00Z", numReservations: 0 },
+      { timeSlotId: 1, startDateTime: "2027-03-11T12:00:00.000Z", numReservations: 2 },
+      { timeSlotId: 2, startDateTime: "2027-03-25T18:00:00.000Z", numReservations: 0 },
     ]);
 
     const schedule = await getWeeksSchedule(fromDate, toDate);
 
     expect(queryAll).toHaveBeenCalledTimes(1);
     expect(queryAll.mock.calls[0][1]).toEqual([
-      "2027-03-08T00:00:00Z",
-      "2027-03-29T00:00:00Z",
+      "2027-03-08T00:00:00.000Z",
+      "2027-03-29T00:00:00.000Z",
     ]);
 
     expect(schedule).toEqual([
       {
-        weekStartDate: "2027-03-08T00:00:00Z",
+        weekStartDate: "2027-03-08T00:00:00.000Z",
         hasTimeslots: true,
         hasReservations: true,
       },
       {
-        weekStartDate: "2027-03-15T00:00:00Z",
+        weekStartDate: "2027-03-15T00:00:00.000Z",
         hasTimeslots: false,
         hasReservations: false,
       },
       {
-        weekStartDate: "2027-03-22T00:00:00Z",
+        weekStartDate: "2027-03-22T00:00:00.000Z",
         hasTimeslots: true,
         hasReservations: false,
       },
@@ -313,8 +313,8 @@ describe("getWeeksSchedule", () => {
   });
 
   it("returns error because fromDate > toDate", async () => {
-    const toDate = new Date("2027-03-10T12:00:00Z");
-    const fromDate = new Date("2027-03-24T12:00:00Z");
+    const toDate = new Date("2027-03-10T12:00:00.000Z");
+    const fromDate = new Date("2027-03-24T12:00:00.000Z");
 
     await expect(getWeeksSchedule(fromDate, toDate)).rejects.toThrow(
       "fromDate must be before toDate"
@@ -327,51 +327,51 @@ describe("getWeeksSchedule", () => {
 describe("getWeekReservationsCount", () => {
 
   it("returns correct number of reservations", async () => {
-    const date = new Date("2027-03-11T12:00:00Z");
+    const date = new Date("2027-03-11T12:00:00.000Z");
     queryGet.mockResolvedValue({ numReservations: 2});
 
     const count = await getWeekReservationsCount(date);
 
     expect(queryGet).toHaveBeenCalledTimes(1);
     expect(count).toBe(2);
-    expect(queryGet.mock.calls[0][1]).toEqual(["2027-03-08T00:00:00Z", "2027-03-15T00:00:00Z"]);
+    expect(queryGet.mock.calls[0][1]).toEqual(["2027-03-08T00:00:00.000Z", "2027-03-15T00:00:00.000Z"]);
   });
 });
 
 describe("getWeekTimeslotsCount", () => {
 
   it("returns correct number of time slots", async () => {
-    const date = new Date("2027-03-11T12:00:00Z");
+    const date = new Date("2027-03-11T12:00:00.000Z");
     queryGet.mockResolvedValue({ numSlots: 2});
 
     const count = await getWeekTimeslotsCount(date);
 
     expect(queryGet).toHaveBeenCalledTimes(1);
     expect(count).toBe(2);
-    expect(queryGet.mock.calls[0][1]).toEqual(["2027-03-08T00:00:00Z", "2027-03-15T00:00:00Z"]);
+    expect(queryGet.mock.calls[0][1]).toEqual(["2027-03-08T00:00:00.000Z", "2027-03-15T00:00:00.000Z"]);
   });
 });
 
 describe("copyWeekSchedule", () => {
 
-  const fromDate = new Date("2027-03-10T12:00:00Z");
+  const fromDate = new Date("2027-03-10T12:00:00.000Z");
   
   const targetDates = [
-    new Date("2027-03-18T10:00:00Z"),
-    new Date("2027-03-31T10:00:00Z")
+    new Date("2027-03-18T10:00:00.000Z"),
+    new Date("2027-03-31T10:00:00.000Z")
   ];
 
   const sourceSlots = [
     {
       timeSlotId: 10,
-      startDateTime: "2027-03-10T12:30:00Z",
-      endDateTime: "2027-03-10T14:30:00Z",
+      startDateTime: "2027-03-10T12:30:00.000Z",
+      endDateTime: "2027-03-10T14:30:00.000Z",
       menu: "Lunch menu",
     },
     {
       timeSlotId: 11,
-      startDateTime: "2027-03-11T19:00:00Z",
-      endDateTime: "2027-03-11T21:00:00Z",
+      startDateTime: "2027-03-11T19:00:00.000Z",
+      endDateTime: "2027-03-11T21:00:00.000Z",
       menu: "Dinner menu",
     },
   ];
@@ -393,16 +393,16 @@ describe("copyWeekSchedule", () => {
     // Reads source week's time slots only once
     expect(queryAll).toHaveBeenCalledTimes(1);
     expect(queryAll.mock.calls[0][1]).toEqual([
-      "2027-03-08T00:00:00Z",
-      "2027-03-15T00:00:00Z",
+      "2027-03-08T00:00:00.000Z",
+      "2027-03-15T00:00:00.000Z",
     ]);
 
     // Deletes the existent slots of both destination weeks
     const deletes = writes("DELETE FROM timeSlots");
     expect(deletes).toHaveLength(2);
     expect(deletes.map(([, params]) => params)).toEqual([
-      ["2027-03-15T00:00:00Z", "2027-03-22T00:00:00Z"],
-      ["2027-03-29T00:00:00Z", "2027-04-05T00:00:00Z"],
+      ["2027-03-15T00:00:00.000Z", "2027-03-22T00:00:00.000Z"],
+      ["2027-03-29T00:00:00.000Z", "2027-04-05T00:00:00.000Z"],
     ]);
 
     // Inserts 2 slots for each of the two weeks with the new dates
@@ -410,11 +410,11 @@ describe("copyWeekSchedule", () => {
     expect(slotInserts).toHaveLength(4);
     expect(slotInserts.map(([, params]) => params)).toEqual([
       
-      ["2027-03-17T12:30:00Z", "2027-03-17T14:30:00Z", null],
-      ["2027-03-18T19:00:00Z", "2027-03-18T21:00:00Z", null],
+      ["2027-03-17T12:30:00.000Z", "2027-03-17T14:30:00.000Z", null],
+      ["2027-03-18T19:00:00.000Z", "2027-03-18T21:00:00.000Z", null],
       
-      ["2027-03-31T12:30:00Z", "2027-03-31T14:30:00Z", null],
-      ["2027-04-01T19:00:00Z", "2027-04-01T21:00:00Z", null],
+      ["2027-03-31T12:30:00.000Z", "2027-03-31T14:30:00.000Z", null],
+      ["2027-04-01T19:00:00.000Z", "2027-04-01T21:00:00.000Z", null],
     ]);
 
     // Copy the table assignements to the 4 new slots
@@ -444,10 +444,10 @@ describe("copyWeekSchedule", () => {
 
     const slotInserts = writes("INSERT INTO timeSlots");
     expect(slotInserts.map(([, params]) => params)).toEqual([
-      ["2027-03-17T12:30:00Z", "2027-03-17T14:30:00Z", "Lunch menu"],
-      ["2027-03-18T19:00:00Z", "2027-03-18T21:00:00Z", "Dinner menu"],
-      ["2027-03-31T12:30:00Z", "2027-03-31T14:30:00Z", "Lunch menu"],
-      ["2027-04-01T19:00:00Z", "2027-04-01T21:00:00Z", "Dinner menu"],
+      ["2027-03-17T12:30:00.000Z", "2027-03-17T14:30:00.000Z", "Lunch menu"],
+      ["2027-03-18T19:00:00.000Z", "2027-03-18T21:00:00.000Z", "Dinner menu"],
+      ["2027-03-31T12:30:00.000Z", "2027-03-31T14:30:00.000Z", "Lunch menu"],
+      ["2027-04-01T19:00:00.000Z", "2027-04-01T21:00:00.000Z", "Dinner menu"],
     ]);
   });
 
@@ -458,9 +458,9 @@ describe("copyWeekSchedule", () => {
 
     // 3 dates in input: first 2 falls into the same week, the third one into another week
     await copyWeekSchedule(fromDate, [
-      new Date("2027-03-16T09:00:00Z"),
-      new Date("2027-03-20T18:00:00Z"),
-      new Date("2027-03-31T09:00:00Z"),
+      new Date("2027-03-16T09:00:00.000Z"),
+      new Date("2027-03-20T18:00:00.000Z"),
+      new Date("2027-03-31T09:00:00.000Z"),
     ]);
 
     expect(writes("DELETE FROM timeSlots")).toHaveLength(2);

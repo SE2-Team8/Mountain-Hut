@@ -1,6 +1,6 @@
 // converts a Date object into a ISO string
 function dateToStringISO(dateTime) {
-	return dateTime.toISOString().slice(0, 19) + 'Z';
+	return dateTime.toISOString();
 }
 
 // converts a ISO string into a Date object

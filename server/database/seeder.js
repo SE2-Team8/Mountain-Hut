@@ -77,7 +77,8 @@ const slots = [
 	{
 		// March 10, 2027, UTC 18:30:00 -> 19:30:00
 		startDateTime: new Date(Date.UTC(2027, 2, 10, 18, 30, 0)), 
-		endDateTime: new Date(Date.UTC(2027, 2, 10, 19, 30, 0))
+		endDateTime: new Date(Date.UTC(2027, 2, 10, 19, 30, 0)),
+		menu: "<h3>Menu of the day</h3><ul><li>Potatoes</li><li>Apple Strudel</li></ul>"
 	},
 	{
 		// March 10, 2027, UTC 19:30:00 -> 21:00:00

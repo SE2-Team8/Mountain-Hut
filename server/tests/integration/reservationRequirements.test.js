@@ -13,7 +13,7 @@ import {
 } from "../helpers/helpers.js";
 
 const [S1] = SLOTS;
-const NOW = "2027-03-09T12:30:00Z";
+const NOW = "2027-03-09T12:30:00.000Z";
 
 let slot1;
 

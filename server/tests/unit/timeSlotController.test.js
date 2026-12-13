@@ -30,7 +30,7 @@ beforeEach(() => vi.clearAllMocks());
 describe("timeSlotController.getByStart", () => {
   it("answers 404 when the time slot does not exist", async () => {
     getTimeSlotByStart.mockResolvedValue(null);
-    await timeSlotController.getByStart({ params: { start: "2027-03-10T12:30:00Z" } }, {});
+    await timeSlotController.getByStart({ params: { start: "2027-03-10T12:30:00.000Z" } }, {});
 
     expect(responseError.mock.calls[0][3]).toBe(404);
     expect(responseSuccess).not.toHaveBeenCalled();
@@ -38,8 +38,8 @@ describe("timeSlotController.getByStart", () => {
 });
 
 describe("timeSlotController.getByStartAndPartySize", () => {
-	const start = "2027-03-10T18:30:00Z";
-	const slot = new TimeSlot(1, new Date(start), new Date("2027-03-10T19:30:00Z"), 34);
+	const start = "2027-03-10T18:30:00.000Z";
+	const slot = new TimeSlot(1, new Date(start), new Date("2027-03-10T19:30:00.000Z"), 34);
 
 	it("returns the table configuration for the requested party size", async () => {
 		const res = {};
@@ -91,14 +91,14 @@ describe("timeSlotController.create", () => {
   it("error when start dateTime already exists", async () => {
 	getTimeSlotByStart.mockResolvedValue(new TimeSlot(
 		42,
-		"2027-03-10T12:30:00Z",
-		"2027-03-10T13:30:00Z",
+		"2027-03-10T12:30:00.000Z",
+		"2027-03-10T13:30:00.000Z",
 		1
 	));
 
 	const body = {
-		startDateTime: "2027-03-10T12:30:00Z",
-		endDateTime: "2027-03-10T14:30:00Z",
+		startDateTime: "2027-03-10T12:30:00.000Z",
+		endDateTime: "2027-03-10T14:30:00.000Z",
 		tables: [
 			{tableNumber: 1, totalSeats: 5},
 			{tableNumber: 2, totalSeats: 7},
@@ -118,8 +118,8 @@ describe("timeSlotController.create", () => {
 	getTimeSlotByStart.mockResolvedValue(null);
 
 	const body = {
-		startDateTime: "2027-03-10T12:30:00Z",
-		endDateTime: "2027-03-10T14:30:00Z",
+		startDateTime: "2027-03-10T12:30:00.000Z",
+		endDateTime: "2027-03-10T14:30:00.000Z",
 		tablesCopyFromTimeSlotId: 2,
 		menuText: ""
 	};
@@ -135,8 +135,8 @@ describe("timeSlotController.create", () => {
 	getTimeSlotByStart.mockResolvedValue(null);
 
 	const body = {
-		startDateTime: "2027-03-10T12:30:00Z",
-		endDateTime: "2027-03-10T14:30:00Z",
+		startDateTime: "2027-03-10T12:30:00.000Z",
+		endDateTime: "2027-03-10T14:30:00.000Z",
 		tablesCopyFromTimeSlotId: 2,
 		menuText: "",
 	};
@@ -151,8 +151,8 @@ describe("timeSlotController.create", () => {
 
 describe("timeSlotController.create - overlap logic", () => {
   const body = {
-    startDateTime: "2027-03-10T10:00:00Z",
-    endDateTime: "2027-03-10T12:00:00Z",
+    startDateTime: "2027-03-10T10:00:00.000Z",
+    endDateTime: "2027-03-10T12:00:00.000Z",
     tables: [{ tableNumber: 1, totalSeats: 4 }],
 	menuText: "",
   };
@@ -163,10 +163,10 @@ describe("timeSlotController.create - overlap logic", () => {
   });
 
   it.each([
-    ["starts before, ends inside (partial left)", "2027-03-10T09:00:00Z", "2027-03-10T11:00:00Z"],
-    ["starts inside, ends after (partial right)", "2027-03-10T11:00:00Z", "2027-03-10T13:00:00Z"],
-    ["is completely inside (enclosed)", "2027-03-10T10:30:00Z", "2027-03-10T11:30:00Z"],
-    ["completely encloses the new slot (enclosing)", "2027-03-10T09:00:00Z", "2027-03-10T13:00:00Z"],
+    ["starts before, ends inside (partial left)", "2027-03-10T09:00:00.000Z", "2027-03-10T11:00:00.000Z"],
+    ["starts inside, ends after (partial right)", "2027-03-10T11:00:00.000Z", "2027-03-10T13:00:00.000Z"],
+    ["is completely inside (enclosed)", "2027-03-10T10:30:00.000Z", "2027-03-10T11:30:00.000Z"],
+    ["completely encloses the new slot (enclosing)", "2027-03-10T09:00:00.000Z", "2027-03-10T13:00:00.000Z"],
   ])("answers 409 when there is an overlap: %s", async (description, existingStart, existingEnd) => {
     
     getAllTimeSlots.mockResolvedValue([
@@ -182,8 +182,8 @@ describe("timeSlotController.create - overlap logic", () => {
   });
 
   it.each([
-    ["ends exactly when new starts", "2027-03-10T08:00:00Z", "2027-03-10T10:00:00Z"],
-    ["starts exactly when new ends", "2027-03-10T12:00:00Z", "2027-03-10T14:00:00Z"],
+    ["ends exactly when new starts", "2027-03-10T08:00:00.000Z", "2027-03-10T10:00:00.000Z"],
+    ["starts exactly when new ends", "2027-03-10T12:00:00.000Z", "2027-03-10T14:00:00.000Z"],
   ])("creates the slot when adjacent but not overlapping: %s", async (description, existingStart, existingEnd) => {
     
     getAllTimeSlots.mockResolvedValue([
@@ -198,11 +198,11 @@ describe("timeSlotController.create - overlap logic", () => {
 });
 
 describe("time slot menus", () => {
-  const start = "2027-03-10T12:30:00Z";
-  const end = "2027-03-10T13:30:00Z";
+  const start = "2027-03-10T12:30:00.000Z";
+  const end = "2027-03-10T13:30:00.000Z";
   const tables = [{ tableNumber: 1, totalSeats: 4 }];
   const menu = "<strong>Lunch</strong><ul><li>Soup<ul><li><em>Leek</em></li></ul></li></ul>";
-  const source = { timeSlotId: 7, startDateTime: new Date("2027-03-09T12:30:00Z"), menu };
+  const source = { timeSlotId: 7, startDateTime: new Date("2027-03-09T12:30:00.000Z"), menu };
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -319,24 +319,24 @@ describe("timeSlotController.getWeeksSchedule", () => {
   it("returns 200 and the schedule for a valid date range", async () => {
     const res = {};
     const fakeSchedule = [
-      { weekStartDate: "2027-03-08T00:00:00Z", hasTimeslots: true, hasReservations: false },
-	  { weekStartDate: "2027-03-15T00:00:00Z", hasTimeslots: false, hasReservations: false },
+      { weekStartDate: "2027-03-08T00:00:00.000Z", hasTimeslots: true, hasReservations: false },
+	  { weekStartDate: "2027-03-15T00:00:00.000Z", hasTimeslots: false, hasReservations: false },
     ];
     getWeeksSchedule.mockResolvedValue(fakeSchedule);
 
     await timeSlotController.getWeeksSchedule(
       {
         query: {
-          fromDate: "2027-03-10T12:00:00Z",
-          toDate: "2027-03-20T12:00:00Z",
+          fromDate: "2027-03-10T12:00:00.000Z",
+          toDate: "2027-03-20T12:00:00.000Z",
         },
       },
       res
     );
 
     expect(getWeeksSchedule).toHaveBeenCalledWith(
-      new Date("2027-03-10T12:00:00Z"),
-      new Date("2027-03-20T12:00:00Z")
+      new Date("2027-03-10T12:00:00.000Z"),
+      new Date("2027-03-20T12:00:00.000Z")
     );
     expect(responseSuccess).toHaveBeenCalledWith(
       res,
@@ -353,8 +353,8 @@ describe("timeSlotController.getWeeksSchedule", () => {
     await timeSlotController.getWeeksSchedule(
       {
         query: {
-          fromDate: "2027-03-20T12:00:00Z",
-          toDate: "2027-03-10T12:00:00Z",
+          fromDate: "2027-03-20T12:00:00.000Z",
+          toDate: "2027-03-10T12:00:00.000Z",
         },
       },
       res
@@ -379,8 +379,8 @@ describe("timeSlotController.copySchedule", () => {
     copyWeekSchedule.mockResolvedValue();
 
     const body = {
-      fromDate: "2028-03-08T12:00:00Z",
-      toDates: ["2028-03-18T10:00:00Z", "2028-03-31T10:00:00Z"],
+      fromDate: "2028-03-08T12:00:00.000Z",
+      toDates: ["2028-03-18T10:00:00.000Z", "2028-03-31T10:00:00.000Z"],
       copyMenus: true,
     };
 
@@ -390,7 +390,7 @@ describe("timeSlotController.copySchedule", () => {
     expect(getWeekReservationsCount).toHaveBeenCalledTimes(2);
     expect(copyWeekSchedule).toHaveBeenCalledWith(
       new Date(body.fromDate),
-      [new Date("2028-03-13T00:00:00Z"), new Date("2028-03-27T00:00:00Z")],
+      [new Date("2028-03-13T00:00:00.000Z"), new Date("2028-03-27T00:00:00.000Z")],
       true
     );
     expect(responseSuccess).toHaveBeenCalledWith(
@@ -409,8 +409,8 @@ describe("timeSlotController.copySchedule", () => {
     copyWeekSchedule.mockResolvedValue();
 
     const body = {
-      fromDate: "2028-03-08T12:00:00Z",
-      toDates: ["2028-03-18T10:00:00Z", "2028-03-31T10:00:00Z"],
+      fromDate: "2028-03-08T12:00:00.000Z",
+      toDates: ["2028-03-18T10:00:00.000Z", "2028-03-31T10:00:00.000Z"],
       copyMenus: false,
     };
 
@@ -420,7 +420,7 @@ describe("timeSlotController.copySchedule", () => {
     expect(getWeekReservationsCount).toHaveBeenCalledTimes(2);
     expect(copyWeekSchedule).toHaveBeenCalledWith(
       new Date(body.fromDate),
-      [new Date("2028-03-13T00:00:00Z"), new Date("2028-03-27T00:00:00Z")],
+      [new Date("2028-03-13T00:00:00.000Z"), new Date("2028-03-27T00:00:00.000Z")],
       false
     );
     expect(responseSuccess).toHaveBeenCalledWith(
@@ -437,8 +437,8 @@ describe("timeSlotController.copySchedule", () => {
     getWeekTimeslotsCount.mockResolvedValue(0);
 
     const body = {
-      fromDate: "2028-03-08T12:00:00Z",
-      toDates: ["2028-03-18T10:00:00Z"],
+      fromDate: "2028-03-08T12:00:00.000Z",
+      toDates: ["2028-03-18T10:00:00.000Z"],
     };
 
     await timeSlotController.copySchedule({ body }, res);
@@ -459,8 +459,8 @@ describe("timeSlotController.copySchedule", () => {
     getWeekTimeslotsCount.mockResolvedValue(2);
 
     const body = {
-      fromDate: "2028-03-08T12:00:00Z",
-      toDates: ["2028-03-31T12:00:00Z", "2020-03-18T10:00:00Z"],
+      fromDate: "2028-03-08T12:00:00.000Z",
+      toDates: ["2028-03-31T12:00:00.000Z", "2020-03-18T10:00:00.000Z"],
     };
 
     await timeSlotController.copySchedule({ body }, res);
@@ -484,8 +484,8 @@ describe("timeSlotController.copySchedule", () => {
       .mockResolvedValueOnce(1);
 
     const body = {
-      fromDate: "2028-03-08T12:00:00Z",
-      toDates: ["2028-03-18T10:00:00Z", "2028-03-31T10:00:00Z"],
+      fromDate: "2028-03-08T12:00:00.000Z",
+      toDates: ["2028-03-18T10:00:00.000Z", "2028-03-31T10:00:00.000Z"],
     };
 
     await timeSlotController.copySchedule({ body }, res);

@@ -129,7 +129,7 @@ function PageWeeklySchedule() {
                                 value={toUtcDateKey(targetDay)}
                                 onChange={(e) => {
                                 if (!e.target.value) return;
-                                setTargetDay(new Date(`${e.target.value}T00:00:00Z`));
+                                setTargetDay(new Date(`${e.target.value}T00:00:00.000Z`));
                                 }}
                             />
                         </div>

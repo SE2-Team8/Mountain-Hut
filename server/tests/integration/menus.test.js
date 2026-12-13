@@ -10,8 +10,8 @@ import {
 } from "../helpers/helpers.js";
 
 const [S1, S2, S3, S4, S5] = SLOTS;
-const  BEFORE_ALL_SLOTS = "2027-03-09T12:30:00Z";
-const AFTER_S1 = "2027-03-10T15:00:00Z";
+const  BEFORE_ALL_SLOTS = "2027-03-09T12:30:00.000Z";
+const AFTER_S1 = "2027-03-10T15:00:00.000Z";
 
 // menus with the basic formatting asked by the story: bold, italic, list with sub items
 const MENU_A = "<p><strong>Lunch</strong> of the <em>day</em></p><ul><li>Polenta<ul><li>with cheese</li><li>with mushrooms</li></ul></li><li>Apple strudel</li></ul>";

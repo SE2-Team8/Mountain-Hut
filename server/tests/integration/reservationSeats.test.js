@@ -29,7 +29,7 @@ beforeEach(async () => {
 	muteConsoleError();
 	await resetDb();
 	sendMail.mockResolvedValue({ messageId: "test-id", accepted: [], rejected: [] });
-	freezeTime("2027-03-09T12:30:00Z");
+	freezeTime("2027-03-09T12:30:00.000Z");
 	slot1 = await getTimeSlotId(S1.startISO);
 	slot4 = await getTimeSlotId(S4.startISO);
 });
