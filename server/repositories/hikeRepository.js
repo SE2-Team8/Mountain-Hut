@@ -24,10 +24,8 @@ export async function getHikesByUser(userId) {
 		WHERE h.userId = ?
 		ORDER BY h.plannedStartDateTime, h.hikeId`, [userId]);
 
-	const now = Date.now();
 	return rows.map(row => ({
 		...row,
-		passagePoints: JSON.parse(row.passagePoints),
-		isLate: !row.actualReturnDateTime && Date.parse(row.expectedReturnDateTime) < now
+		passagePoints: JSON.parse(row.passagePoints)
 	}));
 }
