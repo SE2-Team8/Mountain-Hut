@@ -7,6 +7,7 @@ import api from "@/api";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { SlotMenu } from "@/components/ui/slotMenu";
 import { formatDateTime, getLocalDateValue, dateAndTimeStringsToDate } from "@/utils/date";
 import { RequirementsSection, requirementItemSchema, requirementItemToObj } from "@/components/ui/requirementsSection";
 
@@ -315,6 +316,8 @@ function ReservationForm({ isBookable, notBookableMessage, getBodyFields, onSucc
             </Field>
           )}
         />
+
+        <SlotMenu key={timeSlotId} menu={selectedSlot?.menu} />
 
         <Controller
           name="partySize"
