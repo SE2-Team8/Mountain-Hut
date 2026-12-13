@@ -190,6 +190,16 @@ export function freezeTime(isoOrMs) {
 	vi.setSystemTime(typeof isoOrMs === "number" ? isoOrMs : new Date(isoOrMs));
 }
 
+// usage: expect.extend({ toBeDBId });
+export function toBeDBId(received) {
+	const pass = Number.isInteger(received) && received > 0;
+	return {
+		pass,
+		message: () =>
+		`expected ${received} to be an integer greater than 0`,
+	};
+}
+
 export const muteConsoleError = () => vi.spyOn(console, "error").mockImplementation(() => {});
 export function expectEnvelope(res, success) {
 	expect(res.body).toHaveProperty("success", success);
