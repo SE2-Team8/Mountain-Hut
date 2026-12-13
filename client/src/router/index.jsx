@@ -19,6 +19,8 @@ import PageCreateHiker from "@/pages/createHiker";
 import PageForgotPassword from "@/pages/forgotPassword";
 import PageChangePassword from "@/pages/changePassword";
 import PageWeeklySchedule from "@/pages/weekSchedule"
+import PageHikes from "@/pages/hikes";
+import PageCreateHike from "@/pages/createHike";
 
 const router = createBrowserRouter([
     {
@@ -75,6 +77,16 @@ const router = createBrowserRouter([
             {
                 path: 'weekly-schedule',
                 Component: PageWeeklySchedule,
+                middleware: [auth],
+            },
+            {
+                path: 'hikes',
+                Component: PageHikes,
+                middleware: [auth],
+            },
+            {
+                path: 'hikes/new',
+                Component: PageCreateHike,
                 middleware: [auth],
             },
         ]

@@ -46,6 +46,7 @@ function Navbar() {
         ...(!isStaff ? [{ to: "/availability", label: "Availability" }] : []),
         ...(user && !isStaff ? [{ to: "/reservations/new", label: "Book a table" }] : []),
         ...(user && !isStaff ? [{ to: "/reservations", label: "My Reservations" }] : []),
+        ...(user && !isStaff ? [{ to: "/hikes", label: "My Hikes"}] : []),
         ...(isStaff ? [{ to: "/capacity", label: "Define capacity" }] : []),
         ...(isStaff ? [{ to: "/reservations/book-for-hiker", label: "Book for a hiker"}] : []),
         ...(isStaff ? [{ to: "/hikers/new", label: "New hiker"}] : []),

@@ -110,6 +110,11 @@ function PageIndex() {
                         <Button size="lg" variant="secondary" className={heroButton} asChild>
                             <Link to="/reservations/new" viewTransition><CalendarCheck />Book a table</Link>
                         </Button>
+                        {user && (
+                            <Button size="lg" variant="secondary" className={heroButton} asChild>
+                                <Link to="/hikes/new" viewTransition><Mountain />Register a hike</Link>
+                            </Button>
+                        )}
                         {!user && (
                             <Button size="lg" variant="outline" className={heroButton} asChild>
                                 <Link to="/auth/login" viewTransition><LogIn />Login</Link>
