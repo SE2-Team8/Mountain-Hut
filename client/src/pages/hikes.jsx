@@ -68,7 +68,7 @@ function HikeCard({ hike, now, expanded, onToggle, onAction }) {
             aria-expanded={expanded}
             aria-controls={detailsId}
             onClick={onToggle}
-            className="flex w-full items-center justify-between gap-4 rounded-xl px-6 py-4 text-left outline-none transition-colors hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="flex w-full items-center justify-between gap-4 px-6 py-4 text-left outline-none transition-colors hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
         >
             <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
