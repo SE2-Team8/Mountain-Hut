@@ -1,4 +1,4 @@
-import { createHike, getHikesByUser } from "../repositories/hikeRepository.js";
+import { createHike, getHikesByUser, getActiveHikes } from "../repositories/hikeRepository.js";
 import { responseError, responseSuccess } from "../utils/response.js";
 
 const hikeController = {
@@ -24,6 +24,10 @@ const hikeController = {
 			return responseError(res, null, "This hike overlaps another planned hike", 409);
 		
 		return responseSuccess(res, hikeId, "Hike created", 201);
+	},
+
+	retrieveActive: async (req, res) => {
+		return responseSuccess(res, await getActiveHikes());
 	}
 };
 

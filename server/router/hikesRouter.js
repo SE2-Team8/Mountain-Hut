@@ -2,6 +2,7 @@ import express from "express";
 import { body } from "express-validator";
 import hikeController from "../controllers/hikeController.js";
 import isAuthenticated from "../middlewares/isAuthenticated.js";
+import requireRole from "../middlewares/requireRole.js";
 import { checkAllowedFields, validator } from "../middlewares/validator.js";
 import wrapController from "../utils/wrapController.js";
 
@@ -24,5 +25,6 @@ router.post('/', isAuthenticated,
 			.isString().bail().isRFC3339().bail().isISO8601({ strict: true })
 	]),
 	wrapController(hikeController.create));
+router.get('/active', isAuthenticated, requireRole("EMPLOYEE", "WARDEN"), wrapController(hikeController.retrieveActive));
 
 export default router;

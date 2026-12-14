@@ -29,3 +29,19 @@ export async function getHikesByUser(userId) {
 		passagePoints: JSON.parse(row.passagePoints)
 	}));
 }
+
+export async function getActiveHikes(now = new Date()){
+	const rows = await queryAll(`
+		SELECT h.hikeId, h.userId AS hikerId, u.fullName AS hikerFullName,
+			h.destination, h.route, h.passagePoints, h.plannedStartDateTime,
+			h.expectedReturnDateTime, h.actualReturnDateTime
+		FROM hikes h JOIN users u ON u.userId = h.userId
+		WHERE actualReturnDateTime IS NULL AND plannedStartDateTime < ?
+		ORDER BY h.plannedSTartDateTime, h.hikeId
+		`, [now.toISOString()]);
+
+	return rows.map(row => ({
+		...row,
+		passagePoints: JSON.parse(row.passagePoints)
+	}));
+}
