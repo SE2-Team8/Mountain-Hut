@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import * as zod from "zod";
@@ -14,12 +14,15 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import useUserStore from "@/store/user";
 import { getLocalDateValue } from "@/utils/date";
-import { POPULAR_HIKES } from "@/utils/hikes";
+import { POPULAR_HIKES, formatDuration } from "@/utils/hikes";
 
 const MAX_PASSAGE_POINTS = 10;
 
 // hikes happen at real local times: read date and time in the browser's time zone
 const toLocalDate = (date, time) => new Date(`${date}T${time}`);
+
+const toLocalTimeValue = (date) =>
+    `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 
 const hikeSchema = zod.object({
     mode: zod.enum(["manual", "popular"]),
@@ -134,7 +137,7 @@ function PopularHikePicker({ value, onChange, error }) {
                             </span>
                             <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
                                 <Clock className="size-3.5 shrink-0" aria-hidden="true" />
-                                {hike.duration}
+                                {formatDuration(hike.durationMinutes)}
                             </span>
                         </button>
                     );
@@ -170,6 +173,23 @@ function PageCreateHike() {
     const { control, handleSubmit, setValue, clearErrors, setError, formState } = form;
     const mode = useWatch({ control, name: "mode" });
     const { fields, append, remove } = useFieldArray({ control, name: "passagePoints" });
+    const popularId = useWatch({ control, name: "popularId" });
+    const departureDate = useWatch({ control, name: "departureDate" });
+    const departureTime = useWatch({ control, name: "departureTime" });
+    const selectedPopular = mode === "popular" ? POPULAR_HIKES.find((hike) => hike.id === popularId) : undefined;
+    const isSubmitted = formState.isSubmitted;
+
+    // with a popular hike, fill in the expected return from the departure and the estimated duration.
+    useEffect(() => {
+        if (!selectedPopular || !departureDate || !departureTime) return;
+        const start = toLocalDate(departureDate, departureTime);
+        if (Number.isNaN(start.getTime())) return;
+
+        const end = new Date(start.getTime() + selectedPopular.durationMinutes * 60 * 1000);
+        const options = { shouldDirty: true, shouldValidate: isSubmitted };
+        setValue("returnDate", getLocalDateValue(end), options);
+        setValue("returnTime", toLocalTimeValue(end), options);
+    }, [selectedPopular, departureDate, departureTime, setValue, isSubmitted]);
 
     if (!user) return <Navigate to="/auth/login" replace />;
     if (user.role !== "HIKER") return <Navigate to="/" replace />;
@@ -298,8 +318,16 @@ function PageCreateHike() {
 
                                 <DateTimeFields control={control} legend="Planned departure"
                                     dateName="departureDate" timeName="departureTime" idPrefix="departure" />
-                                <DateTimeFields control={control} legend="Expected return"
-                                    dateName="returnDate" timeName="returnTime" idPrefix="return" />
+                                <div className="space-y-2">
+                                    <DateTimeFields control={control} legend="Expected return"
+                                        dateName="returnDate" timeName="returnTime" idPrefix="return" />
+                                    {selectedPopular && (
+                                        <p className="text-sm text-muted-foreground">
+                                            Filled in from the estimated duration ({formatDuration(selectedPopular.durationMinutes)}).
+                                            You can change it.
+                                        </p>
+                                    )}
+                                </div>
 
                                 {formState.errors.root && (
                                     <p className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive" role="alert">

@@ -98,12 +98,18 @@ function HikeCard({ hike, now, expanded, onToggle, onAction }) {
                     <HikeDetail label="Passage points">
                         {hike.passagePoints?.length > 0 ? (
                             <ol className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <li className="flex items-center gap-2">
+                                    Mountain Hut<span className="text-muted-foreground" aria-hidden="true">→</span>
+                                </li>
                                 {hike.passagePoints.map((point, index) => (
                                     <li key={`${point}-${index}`} className="flex items-center gap-2">
                                         {index > 0 && <span className="text-muted-foreground" aria-hidden="true">→</span>}
                                         {point}
                                     </li>
                                 ))}
+                                <li className="flex items-center gap-2">
+                                    <span className="text-muted-foreground" aria-hidden="true">→</span>Mountain Hut
+                                </li>
                             </ol>
                         ) : (
                             <span className="text-muted-foreground">None</span>
@@ -259,7 +265,7 @@ function PageHikes() {
                         <AlertDialogHeader>
                             <AlertDialogTitle className="text-xl">{action.title}</AlertDialogTitle>
                             <AlertDialogDescription className="text-base">
-                                {pending.hike.destination}, {formatLocalDateTime(pending.hike.plannedStartDateTime)}.{" "}
+                                {pending.hike.destination}, {formatLocalDateTime(pending.hike.plannedStartDateTime)}.{"\n"}
                                 {action.description}
                             </AlertDialogDescription>
                         </AlertDialogHeader>

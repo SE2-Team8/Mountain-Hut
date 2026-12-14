@@ -5,30 +5,38 @@ export const POPULAR_HIKES = [
         destination: "Chiaretto Lake",
         route: "Via the Fiorenza lake, then along the marked path to the Chiaretto lake",
         passagePoints: ["Fiorenza Lake", "Chiaretto Lake"],
-        duration: "about 3 hours",
+        durationMinutes: 180,
     },
     {
         id: "viso-mozzo",
         destination: "Viso Mozzo",
         route: "Via the Chiaretto lake and the north ridge",
         passagePoints: ["Chiaretto Lake", "Colle del Viso"],
-        duration: "about 6 hours",
+        durationMinutes: 360,
     },
     {
         id: "buco-di-viso",
         destination: "Buco di Viso",
         route: "Climbing up the Po valley past the Giacoletti refuge to the historic alpine tunnel",
         passagePoints: ["Pian del Re", "Traversette Pass"],
-        duration: "about 4 hours",
+        durationMinutes: 240,
     },
     {
         id: "monviso-lakes-loop",
         destination: "Monviso Lakes Loop",
         route: "Scenic loop connecting all four alpine glacial lakes above Pian del Re",
         passagePoints: ["Fiorenza Lake", "Chiaretto Lake", "Lausetto Lake", "Superiore Lake"],
-        duration: "about 4 hours",
+        durationMinutes: 240,
     },
 ];
+
+// e.g. 180 -> "about 3 hours"
+export function formatDuration(minutes) {
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    if (rest === 0) return `about ${hours} ${hours === 1 ? "hour" : "hours"}`;
+    return hours > 0 ? `about ${hours} h ${rest} min` : `about ${rest} min`;
+}
 
 export const HikeStatus = {
     PLANNED: "PLANNED",
