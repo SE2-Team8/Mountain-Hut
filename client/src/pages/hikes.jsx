@@ -179,9 +179,16 @@ function PageHikes() {
 
   // keep the "late" badges up to date while the page stays open
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 60*1000);
-    return () => clearInterval(timer);
-  }, []);
+    const nowMs = Date.now();
+    const nextChange = hikes
+        .filter((hike) => !hike.actualReturnDateTime)
+        .flatMap((hike) => [new Date(hike.plannedStartDateTime).getTime(), new Date(hike.expectedReturnDateTime).getTime()])
+        .filter((time) => time > nowMs)
+        .reduce((min, time) => Math.min(min, time), Infinity);
+    const delay = Math.min(nextChange - nowMs, 60 * 1000)
+    const timer = setTimeout(() => setNow(new Date()), delay + 50);
+    return () => clearTimeout(timer);
+  }, [hikes, now]);
 
   if (!user) return <Navigate to="/auth/login" replace />;
   if (user.role !== "HIKER") return <Navigate to="/" replace />;
