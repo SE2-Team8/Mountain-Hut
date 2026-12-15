@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../repositories/hikeRepository.js", () => ({
 	createHike: vi.fn(),
 	getHikesByUser: vi.fn(),
+	closeHike: vi.fn(),
+	getHikeById: vi.fn(),
 }));
 
 vi.mock("../../utils/response.js", () => ({
@@ -10,7 +12,7 @@ vi.mock("../../utils/response.js", () => ({
 	responseError: vi.fn(),
 }));
 
-import { createHike, getHikesByUser } from "../../repositories/hikeRepository.js";
+import { closeHike, createHike, getHikeById, getHikesByUser } from "../../repositories/hikeRepository.js";
 import { responseError, responseSuccess } from "../../utils/response.js";
 import hikeController from "../../controllers/hikeController.js";
 
@@ -115,6 +117,89 @@ describe("hikeController.create", () => {
 			"This hike overlaps another planned hike",
 			409,
 		);
+		expect(responseSuccess).not.toHaveBeenCalled();
+	});
+});
+
+describe("hikeController.close", () => {
+	const res = {};
+	const hike = {
+		hikeId: 42,
+		hikerId: 7,
+		plannedStartDateTime: "2027-06-10T08:00:00.000Z",
+		actualReturnDateTime: null,
+	};
+	const request = (overrides = {}) => ({
+		params: { id: "42" },
+		user: { userId: 7 },
+		...overrides,
+	});
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date("2027-06-10T17:00:00.000Z"));
+	});
+
+	it("closes the user's active hike and reports safe completion", async () => {
+		getHikeById.mockResolvedValue(hike);
+		closeHike.mockResolvedValue(true);
+
+		await hikeController.close(request(), res);
+
+		expect(getHikeById).toHaveBeenCalledWith(42);
+		expect(closeHike).toHaveBeenCalledWith(42, "2027-06-10T17:00:00.000Z");
+		expect(responseSuccess).toHaveBeenCalledWith(res, null, "Hike marked as safely completed");
+		expect(responseError).not.toHaveBeenCalled();
+	});
+
+	it("reports cancellation when the hike has not started yet", async () => {
+		getHikeById.mockResolvedValue({
+			...hike,
+			plannedStartDateTime: "2027-06-11T08:00:00.000Z",
+		});
+		closeHike.mockResolvedValue(true);
+
+		await hikeController.close(request(), res);
+
+		expect(closeHike).toHaveBeenCalledWith(42, "2027-06-10T17:00:00.000Z");
+		expect(responseSuccess).toHaveBeenCalledWith(res, null, "Hike cancelled");
+	});
+
+	it("returns not found without trying to close a missing hike", async () => {
+		getHikeById.mockResolvedValue(null);
+
+		await hikeController.close(request(), res);
+
+		expect(closeHike).not.toHaveBeenCalled();
+		expect(responseError).toHaveBeenCalledWith(res, null, "Hike 42 not found", 404);
+	});
+
+	it("forbids closing another hiker's hike", async () => {
+		getHikeById.mockResolvedValue({ ...hike, hikerId: 8 });
+
+		await hikeController.close(request(), res);
+
+		expect(closeHike).not.toHaveBeenCalled();
+		expect(responseError).toHaveBeenCalledWith(res, null, "You can only close your own hikes", 403);
+	});
+
+	it("rejects a hike that is already closed", async () => {
+		getHikeById.mockResolvedValue({ ...hike, actualReturnDateTime: "2027-06-10T16:00:00.000Z" });
+
+		await hikeController.close(request(), res);
+
+		expect(closeHike).not.toHaveBeenCalled();
+		expect(responseError).toHaveBeenCalledWith(res, null, "This hike has already been closed", 409);
+	});
+
+	it("reports a conflict if closing fails because the hike was concurrently closed", async () => {
+		getHikeById.mockResolvedValue(hike);
+		closeHike.mockResolvedValue(false);
+
+		await hikeController.close(request(), res);
+
+		expect(closeHike).toHaveBeenCalledWith(42, "2027-06-10T17:00:00.000Z");
+		expect(responseError).toHaveBeenCalledWith(res, null, "This hike has already been closed", 409);
 		expect(responseSuccess).not.toHaveBeenCalled();
 	});
 });

@@ -2,11 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../utils/query.js", () => ({
 	queryAll: vi.fn(),
+	queryGet: vi.fn(),
 	queryRun: vi.fn(),
 }));
 
-import { queryAll, queryRun } from "../../utils/query.js";
-import { createHike, getHikesByUser } from "../../repositories/hikeRepository.js";
+import { queryAll, queryGet, queryRun } from "../../utils/query.js";
+import { closeHike, createHike, getHikeById, getHikesByUser } from "../../repositories/hikeRepository.js";
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -108,5 +109,60 @@ describe("getHikesByUser", () => {
 		queryAll.mockResolvedValue([]);
 
 		await expect(getHikesByUser(99)).resolves.toEqual([]);
+	});
+});
+
+describe("getHikeById", () => {
+	it("returns the hike with passage points parsed from JSON", async () => {
+		const row = {
+			hikeId: 42,
+			hikerId: 7,
+			hikerFullName: "Mario Rossi",
+			destination: "Monte Test",
+			route: "Sentiero Nord",
+			passagePoints: '["Rifugio A","Rifugio B"]',
+			plannedStartDateTime: "2027-06-10T08:00:00.000Z",
+			expectedReturnDateTime: "2027-06-10T18:00:00.000Z",
+			actualReturnDateTime: null,
+		};
+		queryGet.mockResolvedValue(row);
+
+		const hike = await getHikeById(42);
+
+		expect(queryGet).toHaveBeenCalledWith(
+			expect.stringMatching(/WHERE h\.hikeId = \?/i),
+			[42],
+		);
+		expect(hike).toEqual({ ...row, passagePoints: ["Rifugio A", "Rifugio B"] });
+	});
+
+	it("returns null when the hike does not exist", async () => {
+		queryGet.mockResolvedValue(null);
+
+		await expect(getHikeById(99)).resolves.toBeNull();
+		expect(queryGet).toHaveBeenCalledWith(
+			expect.stringMatching(/WHERE h\.hikeId = \?/i),
+			[99],
+		);
+	});
+});
+
+describe("closeHike", () => {
+	it("sets the return date for an open hike and returns true", async () => {
+		queryRun.mockResolvedValue({ changes: 1 });
+
+		await expect(closeHike(42, "2027-06-10T17:00:00.000Z")).resolves.toBe(true);
+		expect(queryRun).toHaveBeenCalledWith(
+			expect.stringMatching(/UPDATE hikes SET actualReturnDateTime = \?/i),
+			["2027-06-10T17:00:00.000Z", 42],
+		);
+		expect(queryRun.mock.calls[0][0]).toMatch(/actualReturnDateTime IS NULL/i);
+	});
+
+	it("returns false when the hike is already closed or does not exist", async () => {
+		queryRun.mockResolvedValue({ changes: 0 });
+
+		await expect(closeHike(42, "2027-06-10T17:00:00.000Z")).resolves.toBe(false);
+		expect(queryRun).toHaveBeenCalledTimes(1);
 	});
 });
