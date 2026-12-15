@@ -12,7 +12,7 @@ import {
 } from "../helpers/helpers.js";
 
 
-const BEFORE_ALL_HIKES = "2027-03-09T12:30:000Z";
+const BEFORE_ALL_HIKES = "2027-03-09T12:30:00.000Z";
 const DATE_1 = "2027-03-20T12:00:00.000Z";
 const DATE_BETWEEN_1_AND_2 = "2027-03-20T18:00:00.000Z";
 const DATE_2 = "2027-03-21T14:00:00.000Z";
@@ -84,17 +84,22 @@ async function getHikeRows(startDateTime, userId) {
 	return queryAll(sql, params);
 }
 
+async function getHikeRowById(hikeId) {
+	return queryGet("SELECT * FROM hikes WHERE hikeId = ?", [hikeId]);
+}
+
 async function writeHikeFromFields(userId, plannedStartDateTime, expectedReturnDateTime, destination,
 	route, passagePoints = [], actualReturnDateTime = null) {
-	await queryRun(`INSERT INTO HIKES 
+	const result = await queryRun(`INSERT INTO HIKES 
 		(userId, destination, route, passagePoints, plannedStartDateTime, expectedReturnDateTime, actualReturnDateTime)
 		 VALUES (?, ?, ?, ?, ?, ?, ?)`,
 		 [userId, destination, route, JSON.stringify(passagePoints), plannedStartDateTime,
 			expectedReturnDateTime, actualReturnDateTime]);
+	return result.lastID;
 }
 
 async function writeHikeFromHikeObj(userId, hike) {
-	await writeHikeFromFields(
+	return await writeHikeFromFields(
 		userId,
 		hike.plannedStartDateTime,
 		hike.expectedReturnDateTime,
@@ -508,8 +513,130 @@ describe("GET /api/hikes/active", () => {
 	});
 });
 
-// for the future
-// describe("PATCH /api/hikes", () => {
-// });
+describe("PATCH /api/hikes/:id", () => {
+	const loginHiker2 = () => loginAs(HIKER_USER_2.email, HIKER_USER_2.password);
+
+	const seedHike = ({
+		userId = HIKER_USER_1.userId,
+		from = DATE_1,
+		to = DATE_3,
+		actualReturnDateTime = null,
+	} = {}) => {
+		const hike = UNASSIGNED_HIKE_1(from, to);
+		hike.actualReturnDateTime = actualReturnDateTime;
+		return writeHikeFromHikeObj(userId, hike);
+	};
+
+	it("happy path - hike confirmed as safely completed", async () => {
+		const hikeId = await seedHike({ from: DATE_1, to: DATE_3 });
+		freezeTime(DATE_2);
+
+		const agent = await loginHiker1();
+		const res = await agent.patch(`/api/hikes/${hikeId}`);
+
+		expect(res.status).toBe(200);
+		expectEnvelope(res, true);
+		expect(res.body.data).toBeNull();
+		expect(res.body.message).toBe("Hike marked as safely completed");
+
+		const updatedRow = await getHikeRowById(hikeId);
+		expect(updatedRow.actualReturnDateTime).toBe(dateToStringISO(new Date(DATE_2)));
+	});
+
+	it("happy path - hike cancelled", async () => {
+		const hikeId = await seedHike({ from: DATE_1, to: DATE_3 });
+		freezeTime(BEFORE_ALL_HIKES);
+
+		const agent = await loginHiker1();
+		const res = await agent.patch(`/api/hikes/${hikeId}`);
+
+		expect(res.status).toBe(200);
+		expectEnvelope(res, true);
+		expect(res.body.data).toBeNull();
+		expect(res.body.message).toBe("Hike cancelled");
+
+		const updatedRow = await getHikeRowById(hikeId);
+		expect(updatedRow.actualReturnDateTime).toBe(dateToStringISO(new Date(BEFORE_ALL_HIKES)));
+	});
+
+	it("401 - Unauthorized error", async () => {
+		const hikeId = await seedHike({ from: DATE_1, to: DATE_3 });
+		freezeTime(DATE_2);
+
+		const res = await request.agent(app).patch(`/api/hikes/${hikeId}`);
+
+		expect(res.status).toBe(401);
+		expectEnvelope(res, false);
+
+		const updatedRow = await getHikeRowById(hikeId);
+		expect(updatedRow.actualReturnDateTime).toBe(null);
+	});
+
+	it("403 - Forbidden error", async () => {
+		const hikeId = await seedHike({ from: DATE_1, to: DATE_3 });
+		freezeTime(DATE_2);
+
+		const agent = await loginHiker2();
+		const res = await agent.patch(`/api/hikes/${hikeId}`);
+
+		expect(res.status).toBe(403);
+		expectEnvelope(res, false);
+
+		const updatedRow = await getHikeRowById(hikeId);
+		expect(updatedRow.actualReturnDateTime).toBe(null);
+	});
+
+	it("404 - Not found error", async () => {
+		const hikeId = await seedHike({ from: DATE_1, to: DATE_3 });
+		freezeTime(DATE_2);
+
+		const agent = await loginHiker1();
+		const res = await agent.patch(`/api/hikes/999`);
+
+		expect(res.status).toBe(404);
+		expectEnvelope(res, false);
+
+		const updatedRow = await getHikeRowById(hikeId);
+		expect(updatedRow.actualReturnDateTime).toBe(null);
+	});
+
+	it("409 - Conflict error", async () => {
+		const hikeId = await seedHike({ from: DATE_1, to: DATE_3, actualReturnDateTime: DATE_2 });
+		freezeTime(DATE_3);
+
+		const agent = await loginHiker1();
+		const res = await agent.patch(`/api/hikes/${hikeId}`);
+
+		expect(res.status).toBe(409);
+		expectEnvelope(res, false);
+
+		const updatedRow = await getHikeRowById(hikeId);
+		expect(updatedRow.actualReturnDateTime).toBe(dateToStringISO(new Date(DATE_2)));
+	});
+
+	it("422 - Unprocessable entity error (received unexpected body)", async () => {
+		const hikeId = await seedHike({ from: DATE_1, to: DATE_3 });
+		freezeTime(DATE_2);
+
+		const agent = await loginHiker1();
+		const res = await agent.patch(`/api/hikes/${hikeId}`).send({
+			field: "unexpected field"
+		});
+
+		expect(res.status).toBe(422);
+		expectEnvelope(res, false);
+
+		const updatedRow = await getHikeRowById(hikeId);
+		expect(updatedRow.actualReturnDateTime).toBe(null);
+	});
+
+	it.each(["0", "-1", "abc"])("422 - Unprocessable entity error (invalid id: %s)", async (invalidId) => {
+		const agent = await loginHiker1();
+		const res = await agent.patch(`/api/hikes/${invalidId}`);
+
+		expect(res.status).toBe(422);
+		expectEnvelope(res, false);
+	});
+});
 
 
