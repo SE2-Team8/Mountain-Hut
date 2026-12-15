@@ -7,7 +7,7 @@ vi.mock("../../utils/query.js", () => ({
 }));
 
 import { queryAll, queryGet, queryRun } from "../../utils/query.js";
-import { closeHike, createHike, getHikeById, getHikesByUser } from "../../repositories/hikeRepository.js";
+import { closeHike, createHike, getActiveHikes, getHikeById, getHikesByUser } from "../../repositories/hikeRepository.js";
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -109,6 +109,66 @@ describe("getHikesByUser", () => {
 		queryAll.mockResolvedValue([]);
 
 		await expect(getHikesByUser(99)).resolves.toEqual([]);
+	});
+});
+
+describe("getActiveHikes", () => {
+	const now = new Date("2027-06-10T12:00:00.000Z");
+
+	it("queries only unclosed hikes starting strictly before now, regardless of expected return", async () => {
+		queryAll.mockResolvedValueOnce([]);
+
+		await getActiveHikes(now);
+
+		const [sql, params] = queryAll.mock.calls[0];
+		expect(params).toEqual([now.toISOString()]);
+		expect(sql).toMatch(/actualReturnDateTime\s+IS NULL/i);
+		expect(sql).toMatch(/plannedStartDateTime\s*<\s*\?/i);
+		expect(sql).not.toMatch(/WHERE[^;]*expectedReturnDateTime/i);
+	});
+
+	it("preserves late and ongoing hike details and parses each hiker's passage points", async () => {
+		const late = {
+			hikeId: 12,
+			hikerId: 7,
+			hikerFullName: "Mario Rossi",
+			destination: "Viso Mozzo",
+			route: "Via Chiaretto Lake",
+			passagePoints: '["Chiaretto Lake","Colle del Viso"]',
+			plannedStartDateTime: "2027-06-10T06:00:00.000Z",
+			expectedReturnDateTime: "2027-06-10T11:00:00.000Z",
+			actualReturnDateTime: null,
+		};
+		const ongoing = {
+			hikeId: 13,
+			hikerId: 8,
+			hikerFullName: "Anna Conti",
+			destination: "Fiorenza Lake",
+			route: "Direct trail",
+			passagePoints: "[]",
+			plannedStartDateTime: "2027-06-10T09:00:00.000Z",
+			expectedReturnDateTime: "2027-06-10T14:00:00.000Z",
+			actualReturnDateTime: null,
+		};
+		queryAll.mockResolvedValueOnce([late, ongoing]);
+
+		await expect(getActiveHikes(now)).resolves.toEqual([
+			{ ...late, passagePoints: ["Chiaretto Lake", "Colle del Viso"] },
+			{ ...ongoing, passagePoints: [] },
+		]);
+	});
+
+	it("uses the current time by default and returns an empty list when no hikes match", async () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(now);
+		queryAll.mockResolvedValueOnce([]);
+
+		try {
+			await expect(getActiveHikes()).resolves.toEqual([]);
+			expect(queryAll).toHaveBeenCalledWith(expect.any(String), [now.toISOString()]);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });
 

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../repositories/hikeRepository.js", () => ({
 	createHike: vi.fn(),
 	getHikesByUser: vi.fn(),
+	getActiveHikes: vi.fn(),
 	closeHike: vi.fn(),
 	getHikeById: vi.fn(),
 }));
@@ -12,7 +13,7 @@ vi.mock("../../utils/response.js", () => ({
 	responseError: vi.fn(),
 }));
 
-import { closeHike, createHike, getHikeById, getHikesByUser } from "../../repositories/hikeRepository.js";
+import { closeHike, createHike, getActiveHikes, getHikeById, getHikesByUser } from "../../repositories/hikeRepository.js";
 import { responseError, responseSuccess } from "../../utils/response.js";
 import hikeController from "../../controllers/hikeController.js";
 
@@ -31,6 +32,44 @@ describe("hikeController.retrieveAll", () => {
 		expect(getHikesByUser).toHaveBeenCalledWith(7);
 		expect(responseSuccess).toHaveBeenCalledWith(res, hikes);
 		expect(responseError).not.toHaveBeenCalled();
+	});
+});
+
+describe("hikeController.retrieveActive", () => {
+	const req = { user: { userId: 2, role: "EMPLOYEE" } };
+
+	it("returns active hikes across hikers", async () => {
+		const res = {};
+		const hikes = [
+			{ hikeId: 12, hikerId: 7, hikerFullName: "Mario Rossi" },
+			{ hikeId: 13, hikerId: 8, hikerFullName: "Anna Conti" },
+		];
+		getActiveHikes.mockResolvedValueOnce(hikes);
+
+		await hikeController.retrieveActive(req, res);
+
+		expect(getActiveHikes).toHaveBeenCalledWith();
+		expect(getHikesByUser).not.toHaveBeenCalled();
+		expect(responseSuccess).toHaveBeenCalledWith(res, hikes);
+		expect(responseError).not.toHaveBeenCalled();
+	});
+
+	it("returns a successful empty list when no hikes are active", async () => {
+		const res = {};
+		getActiveHikes.mockResolvedValueOnce([]);
+
+		await hikeController.retrieveActive(req, res);
+
+		expect(responseSuccess).toHaveBeenCalledWith(res, []);
+		expect(responseError).not.toHaveBeenCalled();
+	});
+
+	it("propagates repository failures to the error handler", async () => {
+		const error = new Error("Database unavailable");
+		getActiveHikes.mockRejectedValueOnce(error);
+
+		await expect(hikeController.retrieveActive(req, {})).rejects.toBe(error);
+		expect(responseSuccess).not.toHaveBeenCalled();
 	});
 });
 
