@@ -1,5 +1,6 @@
-import { createHike, getHikesByUser, getActiveHikes } from "../repositories/hikeRepository.js";
+import { createHike, getHikesByUser, getActiveHikes, closeHike, getHikeById } from "../repositories/hikeRepository.js";
 import { responseError, responseSuccess } from "../utils/response.js";
+import { dateToStringISO } from "../utils/dateTimeFormatter.js";
 
 const hikeController = {
 	retrieveAll: async (req, res) => {
@@ -28,6 +29,26 @@ const hikeController = {
 
 	retrieveActive: async (req, res) => {
 		return responseSuccess(res, await getActiveHikes());
+	},
+
+	close: async (req, res) => {
+		const hikeId = Number(req.params.id);
+		const hike = await getHikeById(hikeId);
+
+		if (!hike)
+			return responseError(res, null, `Hike ${hikeId} not found`, 404);
+		if (hike.hikerId !== req.user.userId)
+			return responseError(res, null, "You can only close your own hikes", 403);
+		if (hike.actualReturnDateTime !== null)
+			return responseError(res, null, "This hike has already been closed", 409);
+
+		const now = new Date();
+		const closed = await closeHike(hikeId, dateToStringISO(now));
+		if (!closed)
+			return responseError(res, null, "This hike has already been closed", 409);
+
+		const cancelled = now.getTime() < new Date(hike.plannedStartDateTime).getTime();
+		return responseSuccess(res, null, cancelled ? "Hike cancelled" : "Hike marked as safely completed");
 	}
 };
 

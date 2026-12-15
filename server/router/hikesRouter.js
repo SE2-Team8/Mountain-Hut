@@ -1,5 +1,5 @@
 import express from "express";
-import { body } from "express-validator";
+import { body, param } from "express-validator";
 import hikeController from "../controllers/hikeController.js";
 import isAuthenticated from "../middlewares/isAuthenticated.js";
 import requireRole from "../middlewares/requireRole.js";
@@ -26,5 +26,12 @@ router.post('/', isAuthenticated,
 	]),
 	wrapController(hikeController.create));
 router.get('/active', isAuthenticated, requireRole("EMPLOYEE", "WARDEN"), wrapController(hikeController.retrieveActive));
+router.patch('/:id', isAuthenticated,
+	validator([
+		param("id").isInt({ min: 1 }).withMessage("id must be an integer greater than 0"),
+		body().custom((value) => value === undefined || Object.keys(value).length === 0)
+			.withMessage("This request does not accept a body")
+	]),
+	wrapController(hikeController.close));
 
 export default router;
