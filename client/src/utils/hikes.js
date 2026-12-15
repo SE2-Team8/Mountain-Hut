@@ -64,3 +64,27 @@ export function sortHikesByStart(hikes) {
         (a, b) => new Date(a.plannedStartDateTime).getTime() - new Date(b.plannedStartDateTime).getTime()
     );
 }
+
+export function groupActiveHikes(hikes, now) {
+    const ongoing = [];
+    const late = [];
+    for (const hike of hikes) {
+        const status = getHikeStatus(hike, now);
+        if (status === HikeStatus.LATE) late.push(hike);
+        if (status === HikeStatus.ONGOING) ongoing.push(hike);
+    }
+
+    // The earliest expected return is the most overdue.
+    const byReturn = (a, b) => Date.parse(a.expectedReturnDateTime) - Date.parse(b.expectedReturnDateTime);
+    late.sort(byReturn);
+    ongoing.sort((a, b) => Date.parse(a.plannedStartDateTime) - Date.parse(b.plannedStartDateTime) || byReturn(a, b));
+    return { ongoing, late };
+}
+
+export function formatLateness(expectedReturnDateTime, now) {
+    const minutes = Math.floor((now.getTime() - Date.parse(expectedReturnDateTime)) / 60000);
+    if (minutes < 1) return "Less than 1 min";
+    if (minutes < 60) return `${minutes} min`;
+    const hours = Math.floor(minutes / 60);
+    return minutes % 60 ? `${hours} h ${minutes % 60} min` : `${hours} h`;
+}
