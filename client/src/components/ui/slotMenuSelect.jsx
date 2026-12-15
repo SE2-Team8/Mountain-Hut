@@ -133,7 +133,7 @@ export function TimeSlotMenuSelect({ initialMenu, onChange }) {
 				type="date"
 				value={date}
 				onChange={(e) => {
-					handleDateChange(e.target.value);
+					void handleDateChange(e.target.value);
 				}}
 			/>
 			</Field>

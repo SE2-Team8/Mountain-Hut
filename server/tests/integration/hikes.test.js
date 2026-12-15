@@ -8,6 +8,7 @@ import {
 	initSchema, resetDb, expectEnvelope, freezeTime, loginAs,
 	HIKER_USER_1, HIKER_USER_2,
 	toBeDBId,
+	loginAsRole,
 } from "../helpers/helpers.js";
 
 
@@ -21,6 +22,14 @@ const DATE_BETWEEN_3_AND_4 = "2027-03-24T12:20:00.000Z";
 const DATE_4 = "2027-03-25T20:20:00.000Z";
 
 const loginHiker1 = () => loginAs(HIKER_USER_1.email, HIKER_USER_1.password);
+
+const getAssignedHike = (unassignedHikeObj, userObj) => {
+	let hikeCpy = {...unassignedHikeObj};
+	hikeCpy.hikerId = userObj.userId;
+	hikeCpy.hikerFullName = userObj.fullName;
+
+	return hikeCpy;
+}
 
 const UNASSIGNED_HIKE_1 = (from, to) => {
 	return {
@@ -138,6 +147,7 @@ describe("GET /api/hikes", () => {
 		const actualHike2 = res.body.data.find(
 			hike => hike.destination === expectedHike2.destination
 		)
+		expect(actualHike1).toEqual(expectedHike1);
 		expect(actualHike2).toEqual(expectedHike2);
 	});
 
@@ -400,11 +410,105 @@ describe("POST /api/hikes", () => {
 
 });
 
+describe("GET /api/hikes/active", () => {
+	// get only hikes with no return dateTime set and for which start is in the past
+	it("GET /api/hikes/active returns only the right hikes, and the correct data for hikes", async () => {
+		let hike1 = getAssignedHike(UNASSIGNED_HIKE_1(DATE_1, DATE_BETWEEN_1_AND_2), HIKER_USER_1);
+		hike1.actualReturnDateTime = DATE_2;
+		let hike2 = getAssignedHike(UNASSIGNED_HIKE_WITH_PASSAGE_POINTS(DATE_2, DATE_4), HIKER_USER_1);
+		let hike3 = getAssignedHike(UNASSIGNED_HIKE_2(DATE_BETWEEN_1_AND_2, DATE_2), HIKER_USER_2);
+		let hike4 = getAssignedHike(UNASSIGNED_HIKE_WITH_PASSAGE_POINTS(DATE_BETWEEN_3_AND_4, DATE_4), HIKER_USER_2);
+
+		await writeHikeFromHikeObj(HIKER_USER_1.userId, hike1);
+		await writeHikeFromHikeObj(HIKER_USER_1.userId, hike2);
+		await writeHikeFromHikeObj(HIKER_USER_2.userId, hike3);
+		await writeHikeFromHikeObj(HIKER_USER_2.userId, hike4);
+
+		// only hikes 2 and 3 are active and should be returned (hike 1 completed, hike 4 starts in the future)
+		freezeTime(DATE_3);
+		hike2.hikeId = expect.toBeDBId();
+		hike3.hikeId = expect.toBeDBId();
+		
+		const agent = await loginAsRole("employee");
+		const res = await agent.get(`/api/hikes/active`);
+		
+		expect(res.status).toBe(200);
+		expectEnvelope(res, true);
+		expect(res.body.data).toHaveLength(2);
+		
+		const actualHike2 = res.body.data.find(
+			hike => hike.destination === hike2.destination
+		)
+		const actualHike3 = res.body.data.find(
+			hike => hike.destination === hike3.destination
+		)
+		expect(actualHike2).toEqual(hike2);
+		expect(actualHike3).toEqual(hike3);
+	});
+
+	// no active hikes
+	it("GET /api/hikes/active returns empty array when no active hikes are present", async () => {
+		let hike1 = getAssignedHike(UNASSIGNED_HIKE_1(DATE_1, DATE_BETWEEN_1_AND_2), HIKER_USER_1);
+		hike1.actualReturnDateTime = DATE_2;
+		let hike2 = getAssignedHike(UNASSIGNED_HIKE_WITH_PASSAGE_POINTS(DATE_3, DATE_4), HIKER_USER_1);
+
+		await writeHikeFromHikeObj(HIKER_USER_1.userId, hike1);
+		await writeHikeFromHikeObj(HIKER_USER_1.userId, hike2);
+
+		// no active hikes
+		freezeTime(DATE_3);
+		
+		const agent = await loginAsRole("employee");
+		const res = await agent.get(`/api/hikes/active`);
+		
+		expect(res.status).toBe(200);
+		expectEnvelope(res, true);
+		expect(res.body.data).toStrictEqual([]);
+	});
+
+	// no authentication
+	it("GET /api/hikes/active rejects request with no authentication", async () => {
+		let hike1 = getAssignedHike(UNASSIGNED_HIKE_1(DATE_1, DATE_BETWEEN_1_AND_2), HIKER_USER_1);
+		let hike2 = getAssignedHike(UNASSIGNED_HIKE_WITH_PASSAGE_POINTS(DATE_3, DATE_4), HIKER_USER_1);
+
+		await writeHikeFromHikeObj(HIKER_USER_1.userId, hike1);
+		await writeHikeFromHikeObj(HIKER_USER_1.userId, hike2);
+
+		// active hike is just 1
+		freezeTime(DATE_2);
+		
+		const res = await request(app).get(`/api/hikes/active`);
+		
+		expect(res.status).toBe(401);
+		expectEnvelope(res, false);
+		expect(res.body.data).toBe(null);
+	});
+
+	// role test
+	it.each([
+		["employee", 200, true],
+		["warden", 200, true],
+		["hiker", 403, false],
+	])
+	("GET /api/hikes/active works only for specified roles", async (role, expectedCode, expectedSuccess) => {
+		let hike1 = getAssignedHike(UNASSIGNED_HIKE_1(DATE_1, DATE_BETWEEN_1_AND_2), HIKER_USER_1);
+		let hike2 = getAssignedHike(UNASSIGNED_HIKE_WITH_PASSAGE_POINTS(DATE_3, DATE_4), HIKER_USER_1);
+
+		await writeHikeFromHikeObj(HIKER_USER_1.userId, hike1);
+		await writeHikeFromHikeObj(HIKER_USER_1.userId, hike2);
+
+		// active hike is just 1
+		freezeTime(DATE_2);
+		
+		const agent = await loginAsRole(role);
+		const res = await agent.get(`/api/hikes/active`);
+		
+		expect(res.status).toBe(expectedCode);
+		expectEnvelope(res, expectedSuccess);
+	});
+});
+
 // for the future
-// describe("GET /api/hikes/active", () => {
-// });
-
-
 // describe("PATCH /api/hikes", () => {
 // });
 
