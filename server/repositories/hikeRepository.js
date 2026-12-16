@@ -36,7 +36,7 @@ export async function getActiveHikes(now = new Date()){
 			h.destination, h.route, h.passagePoints, h.plannedStartDateTime,
 			h.expectedReturnDateTime, h.actualReturnDateTime
 		FROM hikes h JOIN users u ON u.userId = h.userId
-		WHERE actualReturnDateTime IS NULL AND plannedStartDateTime < ?
+		WHERE actualReturnDateTime IS NULL AND plannedStartDateTime <= ?
 		ORDER BY h.plannedSTartDateTime, h.hikeId
 		`, [now.toISOString()]);
 
