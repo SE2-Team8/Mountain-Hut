@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { ArrowRight, CalendarCheck, ClipboardList, LogIn, MapPin, Mountain, Phone, Route, Search, Users, Utensils, PhoneCall, UserRoundPlus, Calendar } from "lucide-react";
+import { ArrowRight, CalendarCheck, ClipboardList, LogIn, MapPin, Mountain, Phone, Route, Search, Users, Utensils, PhoneCall, UserRoundPlus, Calendar, Footprints } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import useUserStore from "@/store/user";
@@ -47,6 +47,12 @@ const STAFF_ACTIONS = [
         icon: Calendar,
         title: "See weekly schedules",
         text: "Check the weekly schedules to organize the staff's work."
+    },
+    {
+        to: "/hikes/active",
+        icon: Footprints,
+        title: "View active hikes",
+        text: "See which hikers are out on a hike right now, and spot those who are late to return."
     }
 ];
 
