@@ -35,7 +35,6 @@ function PageSetupPassword({mode}) {
   });
 
   async function setPassword({ password }) {
-	console.log(isSetupMode);
     const response = isSetupMode? 
 	await api.auth.setupPassword({ token, password }) : 
 	await api.auth.resetPassword({ token, password });

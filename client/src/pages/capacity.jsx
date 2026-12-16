@@ -213,8 +213,6 @@ function PageCapacity() {
 	else
 		body.menuText = "";
 
-	console.log(body);
-
     const response = await api.timeslots.create(body);
 
     if (response?.success) {
