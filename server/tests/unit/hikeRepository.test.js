@@ -115,7 +115,7 @@ describe("getHikesByUser", () => {
 describe("getActiveHikes", () => {
 	const now = new Date("2027-06-10T12:00:00.000Z");
 
-	it("queries only unclosed hikes starting strictly before now, regardless of expected return", async () => {
+	it("queries only unclosed hikes starting at or before now, regardless of expected return", async () => {
 		queryAll.mockResolvedValueOnce([]);
 
 		await getActiveHikes(now);
@@ -123,7 +123,7 @@ describe("getActiveHikes", () => {
 		const [sql, params] = queryAll.mock.calls[0];
 		expect(params).toEqual([now.toISOString()]);
 		expect(sql).toMatch(/actualReturnDateTime\s+IS NULL/i);
-		expect(sql).toMatch(/plannedStartDateTime\s*<\s*\?/i);
+		expect(sql).toMatch(/plannedStartDateTime\s*<=\s*\?/i);
 		expect(sql).not.toMatch(/WHERE[^;]*expectedReturnDateTime/i);
 	});
 

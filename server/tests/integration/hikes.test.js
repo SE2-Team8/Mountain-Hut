@@ -416,11 +416,10 @@ describe("POST /api/hikes", () => {
 });
 
 describe("GET /api/hikes/active", () => {
-	// get only hikes with no return dateTime set and for which start is in the past
-	it("GET /api/hikes/active returns only the right hikes, and the correct data for hikes", async () => {
+	it("includes hikes starting exactly now and overdue hikes, excluding closed and future hikes", async () => {
 		let hike1 = getAssignedHike(UNASSIGNED_HIKE_1(DATE_1, DATE_BETWEEN_1_AND_2), HIKER_USER_1);
 		hike1.actualReturnDateTime = DATE_2;
-		let hike2 = getAssignedHike(UNASSIGNED_HIKE_WITH_PASSAGE_POINTS(DATE_2, DATE_4), HIKER_USER_1);
+		let hike2 = getAssignedHike(UNASSIGNED_HIKE_WITH_PASSAGE_POINTS(DATE_3, DATE_4), HIKER_USER_1);
 		let hike3 = getAssignedHike(UNASSIGNED_HIKE_2(DATE_BETWEEN_1_AND_2, DATE_2), HIKER_USER_2);
 		let hike4 = getAssignedHike(UNASSIGNED_HIKE_WITH_PASSAGE_POINTS(DATE_BETWEEN_3_AND_4, DATE_4), HIKER_USER_2);
 
@@ -460,8 +459,8 @@ describe("GET /api/hikes/active", () => {
 		await writeHikeFromHikeObj(HIKER_USER_1.userId, hike1);
 		await writeHikeFromHikeObj(HIKER_USER_1.userId, hike2);
 
-		// no active hikes
-		freezeTime(DATE_3);
+		// The next hike is still one millisecond away.
+		freezeTime(Date.parse(DATE_3) - 1);
 		
 		const agent = await loginAsRole("employee");
 		const res = await agent.get(`/api/hikes/active`);
