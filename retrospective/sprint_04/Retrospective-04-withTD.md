@@ -165,8 +165,8 @@ The tasks considered are MH-138 MH-165 MH-220
 
 - What caused your errors in estimation (if any)?
 
-  * **We underestimated two stories because we kept their time consistent with previous stories instead of following their real complexity.**
-    Two user stories felt like a 6-7 in complexity: clearly more than a 5, but an 8 would have meant overestimating. We assigned 5 points and, to stay consistent with the previous sprints (where a 5-point story took about 16 person-hours), we planned the same amount of time. In practice, one story took about 2 hours more than planned and the other about 50 minutes more.
+  * **We underestimated two stories (MH-09 and MH-10) because we gave them fewer story points than their real complexity.**
+    The story point scale has no value for 4 or 6-7, so we had to round. MH-09 felt like a 6-7. We chose 5 because 8 would have been too much. MH-10 felt like a 4. We chose 3 because 5 would have been too much. Then we planned the time using previous stories with the same points (for example, a 5-point story took about 16 person-hours before). Since the real complexity was higher, MH-09 took about 2 hours more than planned and MH-10 about 50 minutes more.
   * **We reserved too much time for the "testing update" task.**
     In previous sprints, each new story affected existing tests and implementations, and we had to spend time fixing them. Since this sprint had 6 stories, we expected a much bigger impact and created a dedicated task estimated at 5 hours, but only 2.5 hours were needed. It was a precaution, but it created an error in the opposite direction (overestimation).
 
