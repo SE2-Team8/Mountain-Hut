@@ -13,7 +13,7 @@ RETROSPECTIVE 04 (Team 08)
 
 - Number of stories committed vs done : 6 vs 6
 - Total points committed vs done : 15 vs 15
-- Nr of hours planned vs spent (as a team) : -----
+- Nr of hours planned vs spent : 80h vs 77h 25m
 
 ### Definition of Done
  
@@ -28,37 +28,53 @@ RETROSPECTIVE 04 (Team 08)
 
 | Story  | # Tasks | Points | Hours est. | Hours actual |
 |--------|---------|--------|------------|--------------|
-| _#0_   |   10    |    -   |            |              |
-| MH-09  |   10    |    5   |            |              |
-| MH-10  |    8    |    3   |            |              |
-| MH-20  |    8    |    3   |            |              |
-| MH-11  |    2    |    1   |            |              |
-| MH-21  |    7    |    2   |            |              |
-| MH-22  |    8    |    1   |            |              |
+| _#0_   |   10    |    -   |   26h 45m  |   23h 45m    |
+| MH-09  |   10    |    5   |   16h 45m  |   18h 55m    |
+| MH-10  |    8    |    3   |    9h 45m  |   10h 35m    |
+| MH-20  |    8    |    3   |   12h 30m  |   12h 10m    |
+| MH-11  |    2    |    1   |       45m  |       40m    |
+| MH-21  |    7    |    2   |    8h      |    6h 50m    |
+| MH-22  |    8    |    1   |    5h 30m  |    4h 30m    |
    
 
-> place technical tasks corresponding to story `#0` and leave out story points (not applicable in this case)
+- Hours per task <span style="color:red">per person</span> 
+  - Average : 1h
+  - Standard Deviation : 37m
+- Actual Hours per task <span style="color:red">per person</span>:
+	- Average = 1h 
+	- Standard deviation = 43m
+- Total task estimation error ratio: `sum of total hours estimation / sum of total hours spent -1`:
+0.03
 
-- Hours per task <span style="color:red">per person</span> (average, standard deviation)
-- Total task estimation error ratio: sum of total hours estimation / sum of total hours spent -1
-
+- Relative task estimation error ratio `sum(abs(hours estimation for task / hours spent for task -1)) / (number of tasks)`:
+0.17
   
 ## QUALITY MEASURES 
 
 - Unit Testing:
   - Total hours estimated: 5h 30m
-  - Total hours spent
-  - Nr of automated unit test cases 
-  - Coverage (if available)
+  - Total hours spent: 5h 25m
+  - Nr of automated unit test cases : 281
+
 - Integration testing:
-  - Total hours estimated: 5h 49m
-  - Total hours spent
+  - Total hours estimated: 5h 50m
+  - Total hours spent: 5h 45m
+  - Nr of automated integration test cases : 442
+
+- Coverage:
+  - Statements: 97%
+  - Branch: 92%
+  - Functions: 98%
+  - Lines: 97%
+
 - E2E testing:
   - Total hours estimated: 2h 45m
-  - Total hours spent
+  - Total hours spent: 2h 35m
+
 - Code review: 
   - Total hours estimated: 7h
-  - Total hours spent
+  - Total hours spent: 6h 40m
+
 - Technical Debt management:
   - Strategy adopted (summary) 
     The strategy we defined to solve the issues in the project has three layers:
@@ -73,25 +89,76 @@ RETROSPECTIVE 04 (Team 08)
 Goal: Analyse our sprint process for the purpose of knowning the predictability, from the viewpoint of the team and product owner, in the context of an 8-week project.
 
 - Velocity: 
-- Commitment Reliability:
+  - Sprint 1: 15
+  - Sprint 2: 9
+  - Sprint 3: 14
+  - Sprint 4: 15
+  - Average: 13.25
 
+- Commitment Reliability (`sum(story points done) / sum(story points committed at start)`):
+  - Sprint 1: 0.83
+  - Sprint 2: 1
+  - Sprint 3: 1
+  - Sprint 4: 1
+  - Average: 0.96
 
 ### Flow
 Goal: Analyse our sprint process for the purpose of knowning how smoothly work moves, from the viewpoint of the team and product owner, in the context of an 8-week project.
 
-- Cycle Time:
-- Lead Time:
-- Average CT:
+- Cycle Time (in days):
+  - Sprint 1:
+    - 85% : 5.3
+    - median : 2.0
+  - Sprint 2:
+    - 85% : 2.5
+    - median : 1.1
+  - Sprint 3:
+    - 85% : 5.1
+    - median : 1.4
+  - Sprint 4:
+    - 85% : 3.1
+    - median : 0.9
+  Total Cycle Time (median of all tasks): 1.23 
+  Total Cycle Time (percentile of all tasks): 3.99
+
+- Lead Time (in days):
+  - Sprint 1:
+    - 85% : 11.0
+    - median : 10.1
+  - Sprint 2:
+    - 85% : 12.2
+    - median : 11.2
+  - Sprint 3:
+    - 85% : 12.2
+    - median : 7.9
+  - Sprint 4:
+    - 85% : 12.0
+    - median : 9.1
+  Total Lead Time (median of all tasks): 9.8
+  Total Lead Time (percentile of all tasks): 12.1
+Lead time is calculated from the start of each sprint, and it lasts more or less the whole sprint.
+Both Lead Time and Cycle Time are not computed for uncategorized tasks.
 
 ### Effort and Estimation
 Goal: Analyse our sprint process for the purpose of knowning how useful are the estimates, from the viewpoint of the team, in the context of an 8-week project.
 
 - MMRE, mean magnitude of relative error: 
+ - Sprint 1: 0.27
+ - Sprint 2: 0.25
+ - Sprint 3: 0.34
+ - Sprint 4: 0.17
+ - Total: 0.25
 
 ### Quality
 Goal: Analyse our sprint process for the purpose of knowning the quality of the delivered product, from the viewpoint of the team and product owner, in the context of an 8-week project.
 
 - Rework Effort:
+  - Sprint 1: 0
+  - Sprint 2: 0.02
+  - Sprint 3: 0.01
+  - Sprint 4: 0.01
+
+The tasks considered are MH-138 MH-165 MH-220
 
 ## ASSESSMENT
 
