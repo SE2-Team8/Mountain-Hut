@@ -13,7 +13,7 @@ RETROSPECTIVE 04 (Team 08)
 - Total points committed vs done : 15 vs 15
 - Nr of hours planned vs spent (as a team) : -----
 
-### Definition of Done for a User Story:
+### Definition of Done
  
 - Unit Tests passing
 - Integration Tests passing
@@ -63,8 +63,32 @@ RETROSPECTIVE 04 (Team 08)
       1) We picked first the issues with higher severity (high > medium > low).
       2) For issues within the same severity, we prioritized them based on the importance of the features in our project (reliability > security > maintainability).
       3) For issues within the same feature, we solved them based on their estimation time (higher estimation time = higher priority)
-  
 
+## SOFTWARE PROCESS MEASUREMENT
+
+### Predictability
+Goal: Analyse our sprint process for the purpose of knowning the predictability, from the viewpoint of the team and product owner, in the context of an 8-week project.
+
+- Velocity: 
+- Commitment Reliability:
+
+
+### Flow
+Goal: Analyse our sprint process for the purpose of knowning how smoothly work moves, from the viewpoint of the team and product owner, in the context of an 8-week project.
+
+- Cycle Time:
+- Lead Time:
+- Average CT:
+
+### Effort and Estimation
+Goal: Analyse our sprint process for the purpose of knowning how useful are the estimates, from the viewpoint of the team, in the context of an 8-week project.
+
+- MMRE, mean magnitude of relative error: 
+
+### Quality
+Goal: Analyse our sprint process for the purpose of knowning the quality of the delivered product, from the viewpoint of the team and product owner, in the context of an 8-week project.
+
+- Rework Effort:
 
 ## ASSESSMENT
 
