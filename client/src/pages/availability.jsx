@@ -10,7 +10,9 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import { SlotMenu } from "@/components/ui/slotMenu";
 import { dateAndTimeStringsToDate, formatDateTime, getLocalDateValue } from "@/utils/date";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
+import useUserStore from "@/store/user";
+
  
 const RESERVATION_CUTOFF_MS = 2 * 60 * 60 * 1000;
  
@@ -36,6 +38,9 @@ function PageAvailability() {
   const [result, setResult] = useState(null);
   const [dayAvailability, setDayAvailability] = useState({ date: null, slots: [], error: false });
   const [loadingSlots, setLoadingSlots] = useState(false);
+  const navigate = useNavigate();
+  const user = useUserStore((state) => state.user);
+  const isStaff = Boolean(user && user.role !== "HIKER");
  
   const form = useForm({
     resolver: zodResolver(availabilitySchema),
@@ -47,6 +52,12 @@ function PageAvailability() {
       partySize: 1,
     },
   });
+
+  useEffect(() => {
+    if (isStaff) {
+      navigate("/", { replace: true, viewTransition: true });
+    }
+  }, [isStaff, navigate]);
  
   const { control, handleSubmit, formState, setValue } = form;
   const date = useWatch({ control, name: "date" });
@@ -78,6 +89,7 @@ function PageAvailability() {
   }, []);
  
   useEffect(() => {
+    if (isStaff) return;
     setValue("timeSlotId", "");
     setResult(null);
  
@@ -127,6 +139,8 @@ function PageAvailability() {
   const allocations = result?.kind === "checked" && result.data.available
     ? result.data.tables ?? []
     : [];
+
+  if (isStaff) return null;
  
   return (
     <section className="mx-auto max-w-3xl py-8">
