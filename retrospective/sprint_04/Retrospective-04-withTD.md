@@ -65,6 +65,7 @@ RETROSPECTIVE 04 (Team 08)
       1) We picked first the issues with higher severity (high > medium > low).
       2) For issues within the same severity, we prioritized them based on the importance of the features in our project (reliability > security > maintainability).
       3) For issues within the same feature, we solved them based on their estimation time (higher estimation time = higher priority)
+	If no issues from sonarqube were left, we focused on reducing code duplication and improving the architecture of the project
 
 ## SOFTWARE PROCESS MEASUREMENT
 
