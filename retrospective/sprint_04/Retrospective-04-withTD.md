@@ -41,8 +41,8 @@ RETROSPECTIVE 04 (Team 08)
   - Average : 1h
   - Standard Deviation : 37m
 - Actual Hours per task <span style="color:red">per person</span>:
-	- Average = 1h 
-	- Standard deviation = 43m
+	- Average : 1h 
+	- Standard deviation : 43m
 - Total task estimation error ratio: `sum of total hours estimation / sum of total hours spent -1`:
 0.03
 
