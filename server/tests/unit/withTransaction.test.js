@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("../../config/db.js", () => ({
+vi.mock("../../database/db.js", () => ({
   default: { serialize: vi.fn(), run: vi.fn() },
 }));
 
-import db from "../../config/db.js";
+import db from "../../database/db.js";
 import { withTransaction } from "../../utils/query.js";
 
 const sqlRun = () => db.run.mock.calls.map(([sql]) => sql);

@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll, afterEach, vi } from "vitest";
 import request from "supertest";
 import app from "../../index.js";
-import db from "../../config/db.js";
 import { queryGet, queryRun } from "../../utils/query.js";
 import { dateToStringISO } from "../../utils/dateTimeFormatter.js";
 import {
 	initSchema, resetDb, expectEnvelope, freezeTime, loginAs, getTimeSlotId,
 	SLOTS, EMPLOYEE_USER, WARDEN_USER, HIKER_USER_1,
+	closeDb,
 } from "../helpers/helpers.js";
 
 const [S1, S2, S3, S4, S5] = SLOTS;
@@ -70,7 +70,7 @@ beforeEach(async () => {
 	freezeTime(BEFORE_ALL_SLOTS);
 });
 afterEach(() => vi.useRealTimers());
-afterAll(() => db.close());
+afterAll(() => closeDb());
 
 describe("menu in the time slot responses", () => {
     it("GET /api/timeslots returns the menu of the slots that have one, and no menu field for the others", async () => {

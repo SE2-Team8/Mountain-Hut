@@ -6,10 +6,10 @@ const { sendMail } = vi.hoisted(() => ({ sendMail: vi.fn() }));
 vi.mock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail }) } }));
 
 import app from "../../index.js";
-import db from "../../config/db.js";
 import { queryGet, queryRun } from "../../utils/query.js";
 import {
 	initSchema, resetDb, muteConsoleError, expectEnvelope, loginAsRole,
+	closeDb,
 } from "../helpers/helpers.js";
 
 const NEW_HIKER = {
@@ -44,7 +44,7 @@ beforeEach(async () => {
 	sendMail.mockReset();
 	sendMail.mockResolvedValue({ messageId: "test-id", accepted: [], rejected: [] });
 });
-afterAll(() => db.close());
+afterAll(() => closeDb());
 
 describe("POST /api/auth/setup-password", () => {
 	it("sets the initial password, consumes the hashed token, and enables login", async () => {

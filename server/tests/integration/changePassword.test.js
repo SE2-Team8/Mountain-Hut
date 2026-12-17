@@ -1,8 +1,7 @@
 import { describe, it, expect, beforeEach, afterAll, vi, beforeAll } from "vitest";
 import request from "supertest";
 import app from "../../index.js"
-import db from "../../config/db.js";
-import { initSchema, resetDb, loginAsRole } from "../helpers/helpers.js";
+import { initSchema, resetDb, loginAsRole, closeDb } from "../helpers/helpers.js";
 import { sendTemplateEmail } from "../../services/smtpService.js";
 
 vi.mock("../../services/smtpService.js", () => ({
@@ -14,7 +13,7 @@ beforeEach(async () => {
     vi.clearAllMocks();
     await resetDb();
 });
-afterAll(() => db.close());
+afterAll(() => closeDb());
 
 describe("POST /api/auth/change-password", () => {
 

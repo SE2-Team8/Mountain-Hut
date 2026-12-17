@@ -1,9 +1,8 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
 import request from "supertest";
 import app from "../../index.js";
-import db from "../../config/db";
 import { queryGet } from "../../utils/query";
-import { initSchema, resetDb, loginAsRole, getUserId, muteConsoleError, expectEnvelope, USERS } from "../helpers/helpers.js";
+import { initSchema, resetDb, loginAsRole, getUserId, muteConsoleError, expectEnvelope, USERS, closeDb } from "../helpers/helpers.js";
 
 // the seeded users
 const [warden, employee, hiker, hiker2] = USERS;
@@ -16,7 +15,7 @@ beforeEach(async () => {
     muteConsoleError();
     await resetDb();
 });
-afterAll(() => db.close());
+afterAll(() => closeDb());
 
 describe("GET /api/users/search - who can search", () => {
     it.each([["an employee", "employee"], ["a warden", "warden"]])("200 for %s", async (_label, role) => {

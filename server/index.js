@@ -7,7 +7,7 @@ import router from './router/index.js';
 import exceptionHandler from './middlewares/ecxeptionHandler.js';
 import session from "express-session";
 import passportConfig from "./config/passportConfig.js";
-import { dbReady } from "./config/db.js";
+import { dbReady } from "./database/db.js";
 
 
 const app = express();

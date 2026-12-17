@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll, afterEach, vi } from "vitest";
 import request from "supertest";
 import app from "../../index.js";
-import db from "../../config/db.js";
 import { queryAll, queryGet, queryRun } from "../../utils/query.js";
 import { dateToStringISO } from "../../utils/dateTimeFormatter.js";
 import {
@@ -9,6 +8,7 @@ import {
 	HIKER_USER_1, HIKER_USER_2,
 	toBeDBId,
 	loginAsRole,
+	closeDb,
 } from "../helpers/helpers.js";
 
 
@@ -116,7 +116,7 @@ beforeEach(async () => {
 	freezeTime(BEFORE_ALL_HIKES);
 });
 afterEach(() => vi.useRealTimers());
-afterAll(() => db.close());
+afterAll(() => closeDb());
 expect.extend({ toBeDBId });
 
 describe("GET /api/hikes", () => {

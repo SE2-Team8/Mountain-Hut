@@ -1,4 +1,4 @@
-import db from "../config/db.js";
+import db from "./db.js";
 import { hashPassword } from "../repositories/userRepository.js";
 import { dateToStringISO } from "../utils/dateTimeFormatter.js";
 import { createReservation } from "../repositories/reservationRepository.js";
