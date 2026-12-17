@@ -12,7 +12,8 @@
 		{ "name": "Auth" },
 		{ "name": "Users" },
 		{ "name": "TimeSlots" },
-		{ "name": "Reservations" }
+		{ "name": "Reservations" },
+		{ "name": "Hikes" }
 	],
 	"paths": {
 		"/users/{userId}": {
@@ -382,11 +383,31 @@
 					"content": {
 						"application/json": {
 							"schema": {
-								"oneOf": [
-									{ "$ref": "#/components/schemas/CreateTimeSlotWithTables" },
-									{ "$ref": "#/components/schemas/CreateTimeSlotByCopy" }
+								"allOf": [
+									{
+										"type": "object",
+										"required": ["startDateTime", "endDateTime"],
+										"properties": {
+											"startDateTime": { "type": "string", "format": "date-time" },
+											"endDateTime": { "type": "string", "format": "date-time", "description": "Must be after startDateTime" }
+										}
+									},
+									{
+										"oneOf": [
+											{ "$ref": "#/components/schemas/MenuText" },
+											{ "$ref": "#/components/schemas/MenuCopied" }
+										]
+									},
+									{
+										"oneOf": [
+											{ "$ref": "#/components/schemas/TablesList" },
+											{ "$ref": "#/components/schemas/TablesCopied" }
+										]
+									}
+									
 								]
-							}
+							} 
+							
 						}
 					}
 				},
@@ -458,41 +479,12 @@
 				}
 			}
 		},
-		"/timeslots/availability":{
-			"get": {
-				"tags": ["TimeSlots"],
-				"summary": "Get a time slot by a given date, start time and party size",
-				"parameters": [
-					{ "name": "start", "in": "query", "required": true, "schema": { "type": "string", "format": "date-time" }, "description": "The start datetime (ISO 8601)"},
-					{ "name": "partySize", "in": "query", "required": true, "schema": { "type": "integer", "minimum": 1 }, "description": "The number of people to reserve seats"}
-				],
-				"responses": {
-					"200": {
-						"description": "The matching time slot",
-						"content": {
-							"application/json": {
-								"schema": {
-									"allOf": [
-										{ "$ref": "#/components/schemas/Success" },
-										{
-											"type": "object",
-											"properties": {
-												"data": { "$ref": "#/components/schemas/TimeSlotAvailable" }
-											}
-										}
-									]
-								}
-							}
-						}
-					},
-					"404": { "$ref": "#/components/responses/NotFound"}
-				}
-			}
-		},
 		"/timeslots/{start}": {
 			"get": {
 				"tags": ["TimeSlots"],
 				"summary": "Get a time slot by its start datetime",
+				"security": [{ "cookieAuth": [] }],
+				"description": "Requires role EMPLOYEE or WARDEN",
 				"parameters": [
 					{ "name": "start", "in": "path", "required": true, "schema": { "type": "string", "format": "date-time" }, "description": "The start datetime (ISO 8601)" }
 				],
@@ -516,6 +508,104 @@
 						}
 					},
 					"404": { "$ref": "#/components/responses/NotFound" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
+				}
+			},
+			"patch": {
+				"tags": ["TimeSlots"],
+				"summary": "Change the menu for a given timeslot",
+				"description": "Requires role EMPLOYEE or WARDEN.",
+				"security": [{ "cookieAuth": [] }],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"oneOf": [
+									{ "$ref": "#/components/schemas/MenuText" },
+									{ "$ref": "#/components/schemas/MenuCopied" },
+									{ "$ref": "#/components/schemas/MenuDeleted" }
+								]
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": { "$ref": "#/components/schemas/Success" },
+					"400": { "$ref": "#/components/responses/BadRequest" },
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"403": { "$ref": "#/components/responses/Forbidden" },
+					"404": { "$ref": "#/components/responses/NotFound" },
+					"409": { "$ref": "#/components/responses/Conflict" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
+				}
+			}
+		},
+		"/timeslots/weekly-schedule": {
+			"get": {
+				"tags": ["TimeSlots"],
+				"summary": "Get the weeks in which there are no reservation for any timeslot, in a given time range",
+				"parameters": [
+					{"name": "fromDate", "in": "path", "required": true, "schema": { "type": "string", "format": "date-time" }, "description": "The start date of the range (ISO 8601) (inclusive)" },
+					{"name": "toDate", "in": "path", "required": true, "schema": { "type": "string", "format": "date-time" }, "description": "The end date of the range (ISO 8601) (inclusive)" }
+				],
+				"responses": {
+					"200": {
+						"description": "The weeks inside the given range, with their information about existing timeslots or reservations",
+						"content": {
+							"application/json": {
+								"schema": {
+									"allOf": [
+										{ "$ref": "#/components/schemas/Success" },
+										{
+											"type": "object",
+											"properties": {
+												"data": { "$ref": "#/components/schemas/WeeksInfo" }
+											}
+										}
+									]
+								}
+							}
+						}
+					},
+					"400": { "$ref": "#/components/responses/BadRequest" },
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"403": { "$ref": "#/components/responses/Forbidden" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
+				}
+			}
+		},
+		"/timeslots/copy-schedule": {
+			"post": {
+				"tags": ["TimeSlots"],
+				"summary": "Copy a schedule from a given week to a list of target weeks",
+				"description": "Requires role EMPLOYEE or WARDEN",
+				"security": [{ "cookieAuth": [] }],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/CopySchedule" }
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": "Schedule copied successfully",
+						"content": {
+							"application/json": {
+								"schema": {"$ref": "#/components/schemas/Success" }
+							}
+						}
+					},
+					"400": { "$ref": "#/components/responses/BadRequest" },
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"403": { "$ref": "#/components/responses/Forbidden" },
+					"404": { "$ref": "#/components/responses/NotFound" },
+					"409": { "$ref": "#/components/responses/Conflict" },
 					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
 					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
@@ -675,17 +765,47 @@
 				}
 			}
 		},
-		"/reservations/{id}": {
-			"get": {
-				"tags": ["Reservations"],
-				"summary": "Get details about one reservation",
+
+		"/hikes": {
+			"post": {
+				"tags": ["Hikes"],
+				"summary": "Create a hike",
 				"security": [{ "cookieAuth": [] }],
-				"parameters": [
-					{ "name": "id", "in": "path", "required": true, "schema": {"type": "integer", "minimum": 1}, "description": "The reservation id" }
-				],
+				"requestBody": {
+					"required": true,
+					"content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateHikeRequest" } } }
+				},
+				"responses": {
+					"201": {
+						"description": "Hike created, returns hike id",
+						"content": { "application/json": { 
+							"schema": {
+									"allOf": [
+										{ "$ref": "#/components/schemas/Success" },
+										{
+											"type": "object",
+											"properties": {
+												"data": { "type": "integer", "minimum": 1 }
+											}
+										}
+									]
+								}
+						} }
+					},
+					"400": { "$ref": "#/components/responses/BadRequest" },
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"409": { "$ref": "#/components/responses/Conflict" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
+				}
+			},
+			"get": {
+				"tags": ["Hikes"],
+				"summary": "Get all hikes for a user",
+				"security": [{ "cookieAuth": [] }],
 				"responses": {
 					"200": {
-						"description": "Reservation retrieved",
+						"description": "Hikes retrieved",
 						"content": {
 							"application/json": {
 								"schema": {
@@ -694,7 +814,7 @@
 										{
 											"type": "object",
 											"properties": {
-												"data": { "$ref": "#/components/schemas/ReservationDetails" }
+												"data": { "$ref": "#/components/schemas/HikesList"}
 											}
 										}
 									]
@@ -702,37 +822,63 @@
 							}
 						}
 					},
-					"400": { "$ref": "#/components/responses/BadRequest" },
 					"401": { "$ref": "#/components/responses/Unauthorized" },
-					"403": { "$ref": "#/components/responses/Forbidden" },
-					"404": { "$ref": "#/components/responses/NotFound" }
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
-			},
-			"put": {
-				"tags": ["Reservations"],
-				"summary": "Update a reservation",
+			}
+		},
+		"/hikes/active": {
+			"get": {
+				"tags": ["Hikes"],
+				"summary": "Get all active hikes. Active hikes are hikes that have a plannedStartDateTime in the past and no actualReturnDateTime set",
+				"description": "Requires role EMPLOYEE or WARDEN",
 				"security": [{ "cookieAuth": [] }],
-				"parameters": [
-					{ "name": "id", "in": "path", "required": true, "schema": {"type": "integer", "minimum": 1}, "description": "The reservation id" }
-				],
-				"requestBody": {
-					"required": true,
-					"content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateReservationRequest" } } }
-				},
 				"responses": {
 					"200": {
-						"description": "Reservation successfully updated",
+						"description": "Hikes retrieved",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/Success" }
+								"schema": {
+									"allOf": [
+										{ "$ref": "#/components/schemas/Success" },
+										{
+											"type": "object",
+											"properties": {
+												"data": { "$ref": "#/components/schemas/HikesList"}
+											}
+										}
+									]
+								}
 							}
 						}
 					},
-					"400": { "$ref": "#/components/responses/BadRequest" },
+					"401": { "$ref": "#/components/responses/Unauthorized" },
+					"403": { "$ref": "#/components/responses/Forbidden" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
+				}
+			}
+		},
+		"/hikes/{id}": {
+			"patch": {
+				"tags": ["Hikes"],
+				"summary": "Mark a hike as safely completed, or cancelled.",
+				"security": [{ "cookieAuth": [] }],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": {"type": "integer", "minimum": 1}, "description": "The hike id" }
+				],
+				"responses": {
+					"200": {
+						"description": "Hike updated.",
+						"content": { "application/json": { 
+							"schema": { "$ref": "#/components/schemas/Success" }
+						} }
+					},
 					"401": { "$ref": "#/components/responses/Unauthorized" },
 					"403": { "$ref": "#/components/responses/Forbidden" },
 					"404": { "$ref": "#/components/responses/NotFound" },
-					"409": { "$ref": "#/components/responses/Conflict" }
+					"409": { "$ref": "#/components/responses/Conflict" },
+					"422": { "$ref": "#/components/responses/UnprocessableEntity" },
+					"500": { "$ref": "#/components/responses/InternalServerError" }
 				}
 			}
 		}
@@ -755,9 +901,9 @@
 			},
 			"LoginRequest": {
 				"type": "object",
-				"required": ["email", "password"],
+				"required": ["username", "password"],
 				"properties": {
-					"email": { "type": "string", "format": "email" },
+					"username": { "type": "string", "format": "email" },
 					"password": { "type": "string" }
 				}
 			},
@@ -848,7 +994,29 @@
 					"timeSlotId": { "type": "integer", "minimum": 1  },
 					"startDateTime": { "type": "string", "format": "date-time" },
 					"endDateTime": { "type": "string", "format": "date-time" },
-					"freeSeats": { "type": "integer", "minimum": 0 }
+					"freeSeats": { "type": "integer", "minimum": 0 },
+					"menu": { "type": "string" }
+				}
+			},
+			
+			"Hike": {
+				"type": "object",
+				"required": ["hikeId", "hikerId", "hikerFullName", "destination", "route",
+					"passagePoints", "plannedStartDateTime", "expectedReturnDateTime"],
+				"properties": {
+					"hikeId": { "type": "integer", "minimum": 1  },
+					"hikerId": { "type": "integer", "minimum": 1  },
+					"hikerFullName": { "type": "string" },
+					"destination": { "type": "string" },
+					"route": { "type": "string" },
+					"passagePoints": {
+						"type": "array",
+						"description": "Intermediate passage points of the hike, as strings.",
+						"items": { "type": "string" }
+					},
+					"plannedStartDateTime": { "type": "string", "format": "date-time" },
+					"expectedReturnDateTime": { "type": "string", "format": "date-time" },
+					"actualReturnDateTime": { "type": "string", "format": "date-time", "nullable": true }
 				}
 			},
 			"TimeSlotAvailable": {
@@ -858,25 +1026,69 @@
 					"timeSlotId": { "type": "integer", "minimum": 1 },
 					"available": { "type": "boolean" },
 					"freeSeats": { "type": "integer", "minimum": 0},
+					"menu": { "type": "string" },
 					"tables": { "type": "array", "minItems": 0, "items": { "$ref": "#/components/schemas/TableAvailability" } }
 				}
 			},
-			"CreateTimeSlotWithTables": {
+			"WeeksInfo": {
+				"type": "array",
+				"items": {
+					"type": "object",
+					"required": ["weekStartDate", "hasTimeslots", "hasReservations"],
+					"properties": {
+						"weekStartDate": { "type": "string", "format": "date-time" },
+						"hasTimeslots": { "type": "boolean"},
+						"hasReservations": { "type": "boolean"}
+					}
+				}
+			},
+			"TablesList": {
 				"type": "object",
-				"required": ["startDateTime", "endDateTime", "tables"],
+				"required": ["tables"],
 				"properties": {
-					"startDateTime": { "type": "string", "format": "date-time" },
-					"endDateTime": { "type": "string", "format": "date-time", "description": "Must be after startDateTime" },
 					"tables": { "type": "array", "minItems": 1, "items": { "$ref": "#/components/schemas/Table" } }
 				}
 			},
-			"CreateTimeSlotByCopy": {
+			"TablesCopied": {
 				"type": "object",
-				"required": ["startDateTime", "endDateTime", "copyFromTimeSlotId"],
+				"required": ["tablesCopyFromTimeSlotId"],
 				"properties": {
-					"startDateTime": { "type": "string", "format": "date-time" },
-					"endDateTime": { "type": "string", "format": "date-time", "description": "Must be after startDateTime" },
-					"copyFromTimeSlotId": { "type": "integer", "minimum": 1 }
+					"tablesCopyFromTimeSlotId": { "type": "integer", "minimum": 1 }
+				}
+			},
+			"MenuText": {
+				"type": "object",
+				"required": ["menuText"],
+				"properties": {
+					"menuText": { "type": "string" }
+				}
+			},
+			"MenuCopied": {
+				"type": "object",
+				"required": ["menuCopyFromTimeSlotId"],
+				"properties": {
+					"menuCopyFromTimeSlotId": { "type": "integer", "minimum": 1 }
+				}
+			},
+			"MenuDeleted": {
+				"type": "object",
+				"required": ["menuDeleted"],
+				"properties": {
+					"menuDeleted": { "type": "boolean", "default": true }
+				}
+			},
+			"CopySchedule": {
+				"type": "object",
+				"required": ["fromDate", "toDates", "copyMenus"],
+				"properties": {
+					"fromDate": { "type": "string", "format": "date-time" },
+					"toDates": {
+						"type": "array", 
+						"items": {
+							"type": "string", "format": "date-time", "description": "Monday of week of this date must be in the future"
+						}
+					},
+					"copyMenus": { "type": "boolean", "description": "Whether to copy the menu from existing timeslots or not" }
 				}
 			},
 			"CreateReservationRequest": {
@@ -895,6 +1107,7 @@
 					"tmpHikerPhone": { "type": "string" }
 				}
 			},
+			
 			"DietaryRequirement": {
 				"type": "object",
 				"required": ["allergies", "description"],
@@ -954,6 +1167,26 @@
 				"description": "List of reservations",
 				"items": { "$ref": "#/components/schemas/Reservation" }
 			},
+			"CreateHikeRequest": {
+				"type": "object",
+				"required": ["destination", "route", "passagePoints", "plannedStartDateTime", "expectedReturnDateTime"],
+				"properties": {
+					"destination": { "type": "string" },
+					"route": { "type": "string" },
+					"passagePoints": {
+						"type": "array",
+						"description": "Intermediate passage points of the hike, as strings.",
+						"items": { "type": "string" }
+					},
+					"plannedStartDateTime": { "type": "string", "format": "date-time", "description": "It must be in the future." },
+					"expectedReturnDateTime": { "type": "string", "format": "date-time", "description": "It must be after plannedStartDateTime." }
+				}
+			},
+			"HikesList": {
+				"type": "array",
+				"items": { "$ref": "#/components/schemas/Hike"}
+			},
+
 			"Error": {
 				"type": "object",
 				"required": ["success", "data", "message"],

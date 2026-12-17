@@ -137,4 +137,20 @@ const requirementItemToObj = (reqItem) => {
 	};
 }
 
-export { RequirementsSection, requirementItemSchema, requirementObjToItem, requirementItemToObj };
+const getDietaryReqErrors = (items, partySize) => {
+  if (!(partySize >= 1)) return [];
+
+  const totalPeople = (allergies) => (items ?? [])
+    .filter((item) => item.allergies === allergies)
+    .reduce((sum, item) => sum + (Number.isInteger(item.people) ? item.people : 0), 0);
+
+  const allergicPeople = totalPeople(true);
+  const otherPeople = totalPeople(false);
+
+  return [
+    allergicPeople > partySize && `The number of people with allergies exceeds the party size`,
+    otherPeople > partySize && `The number of people with dietary requirements exceeds the party size`,
+  ].filter(Boolean);
+}
+
+export { RequirementsSection, requirementItemSchema, requirementObjToItem, requirementItemToObj, getDietaryReqErrors };

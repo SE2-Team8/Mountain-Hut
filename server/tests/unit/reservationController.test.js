@@ -42,7 +42,7 @@ vi.mock("../../utils/dateTimeFormatter.js", async (importOriginal) => {
   };
 });
 
-const NOW = new Date("2027-03-10T10:00:00Z");
+const NOW = new Date("2027-03-10T10:00:00.000Z");
 const HOUR = 3600e3;
 const res = {};
 // TODO: remove SESSION USER and refactor callControllerUpdate like the callCreateReservation

@@ -5,6 +5,7 @@ import { hashPassword } from "../../repositories/userRepository.js";
 import { dateToStringISO } from "../../utils/dateTimeFormatter.js";
 import { queryAll, queryGet, queryRun } from "../../utils/query.js";
 import { createDBTables, deleteDBData } from "../../database/migration.js";
+import db from "../../database/db.js";
 
 export const WARDEN_USER = {
 	userId: 1,
@@ -98,7 +99,7 @@ export const initSchema = async () => {
 	await createDBTables();
 };
 
-export const clear_db = async () => {
+export const clearDb = async () => {
 	assertTestDatabase();
 	await deleteDBData();
 };
@@ -127,10 +128,13 @@ export const seed_db = async () => {
 };
 
 export const resetDb = async () => {
-	await clear_db();
+	await clearDb();
 	await seed_db();
 };
 
+export const closeDb = () => {
+	db.close();
+}
 
 export async function loginAs(email, password) {
 	const agent = request.agent(app);
@@ -188,6 +192,16 @@ export async function expectSeatsConsistent(timeSlotId) {
 export function freezeTime(isoOrMs) {
 	vi.useFakeTimers({ toFake: ["Date"] });
 	vi.setSystemTime(typeof isoOrMs === "number" ? isoOrMs : new Date(isoOrMs));
+}
+
+// usage: expect.extend({ toBeDBId });
+export function toBeDBId(received) {
+	const pass = Number.isInteger(received) && received > 0;
+	return {
+		pass,
+		message: () =>
+		`expected ${received} to be an integer greater than 0`,
+	};
 }
 
 export const muteConsoleError = () => vi.spyOn(console, "error").mockImplementation(() => {});

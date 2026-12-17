@@ -6,14 +6,14 @@ const { sendMail } = vi.hoisted(() => ({ sendMail: vi.fn() }));
 vi.mock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail }) } }));
 
 import app from "../../index.js";
-import db from "../../config/db.js";
 import {
 	initSchema, resetDb, loginAsRole, getTimeSlotId, getReservations, getFreeSeats,
-	expectSeatsConsistent, freezeTime, muteConsoleError, expectEnvelope, SLOTS, getUserId, HIKER_USER_1
+	expectSeatsConsistent, freezeTime, muteConsoleError, expectEnvelope, SLOTS, getUserId, HIKER_USER_1,
+	closeDb
 } from "../helpers/helpers.js";
 
 const [S1] = SLOTS;
-const NOW = "2027-03-09T12:30:00Z";
+const NOW = "2027-03-09T12:30:00.000Z";
 
 let slot1;
 
@@ -45,7 +45,7 @@ beforeEach(async () => {
     slot1 = await getTimeSlotId(S1.startISO);
 });
 afterEach(() => vi.useRealTimers());
-afterAll(() => db.close());
+afterAll(() => closeDb());
 
 async function expectNothingBooked() {
     expect(await getReservations()).toEqual([]);

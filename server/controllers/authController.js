@@ -12,10 +12,7 @@ async function sendPasswordChangedEmail(user) {
             to: user.email,
             subject: "Your password has been changed",
             templateName: "password-changed",
-            data: {
-                user: { fullName: user.fullName },
-                changedAt: formatDateTime(new Date()),
-            },
+            data: { fullName: user.fullName, changedAt: formatDateTime(new Date()) },
             text: "The password of your Mountain Hut account has been changed.",
         });
     } catch (error) {

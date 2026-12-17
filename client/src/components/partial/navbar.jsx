@@ -18,8 +18,6 @@ import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
@@ -46,9 +44,12 @@ function Navbar() {
         ...(!isStaff ? [{ to: "/availability", label: "Availability" }] : []),
         ...(user && !isStaff ? [{ to: "/reservations/new", label: "Book a table" }] : []),
         ...(user && !isStaff ? [{ to: "/reservations", label: "My Reservations" }] : []),
+        ...(user && !isStaff ? [{ to: "/hikes", label: "My Hikes"}] : []),
         ...(isStaff ? [{ to: "/capacity", label: "Define capacity" }] : []),
         ...(isStaff ? [{ to: "/reservations/book-for-hiker", label: "Book for a hiker"}] : []),
         ...(isStaff ? [{ to: "/hikers/new", label: "New hiker"}] : []),
+        ...(isStaff ? [{ to: "/weekly-schedule", label: "Weekly schedule"}] : []),
+        ...(isStaff ? [{ to: "/hikes/active", label: "Active hikes" }] : []),
     ];
 
     async function handleLogout() {
@@ -70,14 +71,20 @@ function Navbar() {
     return (
         <Dialog.Root open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <nav className="sticky top-0 z-20 w-full border-b bg-background/90 backdrop-blur">
-                <div className="mx-auto flex h-16 max-w-screen-2xl items-center justify-between gap-3 px-4 sm:gap-4 md:grid md:grid-cols-[1fr_auto_1fr]">
+                <div className="mx-auto flex h-16 max-w-screen-2xl items-center justify-between gap-3 px-4 sm:gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr]">
                     <Link to="/" className="flex min-w-0 items-center justify-self-start" viewTransition>
-                        <img src={logoOnLight} className="h-8 w-auto max-w-[52vw] dark:hidden sm:h-9" alt="Mountain Hut" />
-                        <img src={logoOnDark} className="hidden h-8 w-auto max-w-[52vw] dark:block sm:h-9" alt="Mountain Hut" />
+                        <img 
+                            src={logoOnLight} 
+                            className="h-11 w-auto max-w-[52vw] dark:hidden sm:h-12 md:max-w-full" 
+                            alt="Mountain Hut" />
+                        <img 
+                            src={logoOnDark} 
+                            className="hidden h-11 w-auto max-w-[52vw] dark:block sm:h-12 md:max-w-full" 
+                            alt="Mountain Hut" />
                     </Link>
 
-                    <NavigationMenu className="hidden flex-none md:flex">
-                        <NavigationMenuList>
+                    <NavigationMenu className="hidden flex-none lg:flex">
+                        <NavigationMenuList className="gap-1 xl:gap-8">
                             {links.map((link) => (
                                 <NavigationMenuItem key={link.to}>
                                     <NavigationMenuLink asChild>
@@ -90,9 +97,9 @@ function Navbar() {
                         </NavigationMenuList>
                     </NavigationMenu>
                    {/*  */}
-					<div className="hidden items-center justify-self-end gap-3 md:flex">
+					<div className="hidden items-center justify-self-end gap-3 lg:flex">
 						{user && (
-							<div className="hidden text-right leading-tight lg:block">
+							<div className="hidden text-right leading-tight xl:block">
 								<p className="text-sm font-medium">{user.fullName}</p>
 								<p className="text-xs text-muted-foreground">{ROLE_LABELS[user.role] ?? user.role}</p>
 							</div>
@@ -146,7 +153,7 @@ function Navbar() {
 
                     <Dialog.Trigger asChild>
                         <Button
-                            className="justify-self-end md:hidden"
+                            className="justify-self-end lg:hidden"
                             size="icon-lg"
                             variant="ghost"
                             aria-label="Open navigation menu"

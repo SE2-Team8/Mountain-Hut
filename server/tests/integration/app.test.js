@@ -1,15 +1,14 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
 import request from "supertest";
 import app from "../../index.js";
-import db from "../../config/db.js";
-import { initSchema, resetDb, muteConsoleError, expectEnvelope } from "../helpers/helpers.js";
+import { initSchema, resetDb, muteConsoleError, expectEnvelope, closeDb } from "../helpers/helpers.js";
 
 beforeAll(initSchema);
 beforeEach(async () => {
 	muteConsoleError();
 	await resetDb();
 });
-afterAll(() => db.close());
+afterAll(() => closeDb());
 
 describe("CORS", () => {
 	it.each([

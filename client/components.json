@@ -17,5 +17,8 @@
     "utils": "@/lib/utils",
     "hooks": "@/hooks"
   },
-  "iconLibrary": "lucide"
+  "iconLibrary": "lucide",
+  "registries": {
+	"@editorcn": "https://editorcn.vercel.app/r/{name}.json"
+	}
 }

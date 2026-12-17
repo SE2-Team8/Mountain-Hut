@@ -1,8 +1,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from "vitest";
 import request from "supertest";
 import app from "../../index.js";
-import db from "../../config/db.js";
-import { initSchema, resetDb, loginAsRole, getUserId, expectEnvelope, USERS_BY_ROLE, HIKER_USER_2, HIKER_USER_1, EMPLOYEE_USER } from "../helpers/helpers.js";
+import { initSchema, resetDb, loginAsRole, getUserId, expectEnvelope, USERS_BY_ROLE, HIKER_USER_2, HIKER_USER_1, EMPLOYEE_USER, closeDb } from "../helpers/helpers.js";
 import { UserRole } from "../../repositories/userRepository.js";
 
 vi.mock("nodemailer", () => ({
@@ -11,7 +10,7 @@ vi.mock("nodemailer", () => ({
 
 beforeAll(initSchema);
 beforeEach(resetDb);
-afterAll(() => db.close());
+afterAll(() => closeDb());
 
 const newEmail = "not.tested@anEmail.com";
 

@@ -14,7 +14,9 @@ The strategy we defined to solve the issues in the project has three layers:
 
 3) For issues within the same feature, we solved them based on their estimation time (higher estimation time = higher priority)
 
-## Issues
+If no issues were left from the sonarqube dashboard, we focused on the Architecture and Code duplication sections: first we checked for the reported deviations from the intended architecture, then we tried to reduce the code duplication in places where it could hurt maintainability. Finally, some effort was spent in refactoring to better define the boundaries of some modules (and again improve maintainability).
+
+## Issues (from code of sprint 2, addressed during sprint 3)
 
 SonarCloud analysis reported 11 issues: 6 belonging to security, 3 belonging to reliability and 2 belonging both to reliability and maintainability. To list them better, we report them grouped by the file they were into.
 
@@ -35,3 +37,17 @@ SonarCloud analysis reported 11 issues: 6 belonging to security, 3 belonging to 
 * `client/src/pages/login.jsx`: there was a medium reliability issue about a duplicate field `username`.
 
 We succesfully managed to solve al the issues and pass the quality gate.
+
+## Issues (from code of sprint 3, addressed during sprint 4)
+
+SonarCloud analysis reported no issues.
+
+## Issues (from code of sprint 4, addressed during sprint 4)
+
+SonarCloud analysis reported 2 issues, both belonging to reliability. We report them grouped by the file they were into.
+
+* `client/src/pages/activeHikes.jsx`: a JavaScript promise was not awaited, so the result was ignored (which was the correct behaviour for that part of the code) but it was not explicitly marked as ignored with `void` keyword.
+
+* `client/src/components/ui/slotMenuSelect.jsx`: same as the previous issue.
+
+

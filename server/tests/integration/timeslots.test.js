@@ -1,19 +1,18 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
 import request from "supertest";
 import app from "../../index.js";
-import db from "../../config/db.js";
-import { clear_db, initSchema, resetDb, expectEnvelope, SLOTS, loginAs, loginAsRole, noTimeSlotAdded, freezeTime, UTCToISOString, getTimeSlotId, getTablesByTimeSlotId } from "../helpers/helpers.js";
+import { initSchema, resetDb, expectEnvelope, SLOTS, loginAs, loginAsRole, noTimeSlotAdded, freezeTime, UTCToISOString, getTimeSlotId, getTablesByTimeSlotId, clearDb, closeDb } from "../helpers/helpers.js";
 import { dateToStringISO } from "../../utils/dateTimeFormatter.js";
 
 const [S1, S2, S3, S4] = SLOTS;
-const NOW = "2027-03-09T12:30:00Z";
+const NOW = "2027-03-09T12:30:00.000Z";
 
 beforeAll(initSchema);
 beforeEach(async () => {
 	await resetDb();
 	freezeTime(NOW)
 });
-afterAll(() => db.close());
+afterAll(() => closeDb());
 
 const expected = (slot, timeSlotId) => ({
 	timeSlotId,
@@ -38,7 +37,7 @@ describe("GET /api/timeslots", () => {
 	});
 
 	it("200 and an empty list when there are no slots", async () => {
-		await clear_db();
+		await clearDb();
 		const res = await request(app).get("/api/timeslots");
 
 		expect(res.status).toBe(200);
@@ -65,7 +64,7 @@ describe("GET /api/timeslots", () => {
 		});
 
 		it("200 and an empty list when no slot is in the range", async () => {
-			const res = await request(app).get("/api/timeslots").query({ from: "2030-01-01T00:00:00Z" });
+			const res = await request(app).get("/api/timeslots").query({ from: "2030-01-01T00:00:00.000Z" });
 
 			expect(res.status).toBe(200);
 			expect(res.body.data).toEqual([]);
@@ -102,7 +101,7 @@ describe("GET /api/timeslots/:start", () => {
 	});
 
 	it("404 when no slot starts at that instant", async () => {
-		const res = await request(app).get("/api/timeslots/2027-03-10T12:31:00Z");
+		const res = await request(app).get("/api/timeslots/2027-03-10T12:31:00.000Z");
 
 		expect(res.status).toBe(404);
 		expectEnvelope(res, false);
@@ -123,7 +122,8 @@ describe("POST /api/timeslots - authentication", ()=>{
 			const res = await agent.post('/api/timeslots').send({
 				startDateTime : UTCToISOString(2027, 10, 10, 12, 30),
 				endDateTime : UTCToISOString(2027, 10, 13, 12, 30),
-				copyFromTimeSlotId : 1
+				tablesCopyFromTimeSlotId : 1,
+				menuText: "",
 				}	
 			)
  			expect(res.status).toBe(403);
@@ -136,7 +136,8 @@ describe("POST /api/timeslots - authentication", ()=>{
 			const res = await request(app).post('/api/timeslots').send({
 				startDateTime : UTCToISOString(2027, 10, 10, 12, 30),
 				endDateTime : UTCToISOString(2027, 10, 13, 12, 30),
-				copyFromTimeSlotId : 1
+				tablesCopyFromTimeSlotId : 1,
+				menuText: ""
 				}	
 			)
  			expect(res.status).toBe(401);
@@ -165,7 +166,8 @@ describe("POST /api/timeslots - invalid data", ()=>{
 				startDateTime : UTCToISOString(2027, 10, 10, 12, 30),
 				endDateTime : UTCToISOString(2027, 10, 13, 12, 30),
 				fakePar : 0,
-				copyFromTimeSlotId : 1
+				tablesCopyFromTimeSlotId : 1,
+				menuText: "",
 				}	
 			)
  			expect(res.status).toBe(422);
@@ -179,7 +181,8 @@ describe("POST /api/timeslots - invalid data", ()=>{
 				startDateTime : UTCToISOString(2027, 10, 10, 12, 30),
 				endDateTime : UTCToISOString(2027, 10, 13, 12, 30),
 				tables : [{tableNumber: 1, totalSeats: 6}],
-				copyFromTimeSlotId : 1
+				tablesCopyFromTimeSlotId : 1,
+				menuText: "",
 				}	
 			)
  			expect(res.status).toBe(422);
@@ -202,7 +205,8 @@ describe("POST /api/timeslots - invalid data", ()=>{
 				const res = await agent.post('/api/timeslots').send({
 				startDateTime : body[0],
 				endDateTime : body[1],
-				copyFromTimeSlotId: 1,
+				tablesCopyFromTimeSlotId : 1,
+				menuText: "",
 				}	
 			)
 			await noTimeSlotAdded();	
@@ -223,7 +227,8 @@ describe("POST /api/timeslots - invalid data", ()=>{
 				const res = await agent.post('/api/timeslots').send({
 				startDateTime : UTCToISOString(2027, 10, 15, 12, 30),
 				endDateTime : UTCToISOString(2027, 10, 15, 13, 30),
-				tables : body
+				tables : body,
+				menuText: ""
 				}	
 			)
 			await noTimeSlotAdded();	
@@ -244,7 +249,8 @@ describe("POST /api/timeslots - invalid data", ()=>{
 			const res = await agent.post('/api/timeslots').send({
 			startDateTime : UTCToISOString(2027, 10, 15, 12, 30),
 			endDateTime : UTCToISOString(2027, 10, 15, 13, 30),
-			copyFromTimeSlotId : body,	
+			tablesCopyFromTimeSlotId : body,
+			menuText: "",	
 		})
 			await noTimeSlotAdded();	
 			expectEnvelope(res, false)
@@ -258,7 +264,8 @@ describe("POST /api/timeslots - invalid data", ()=>{
 			const res = await agent.post('/api/timeslots').send({
 				startDateTime : dateToStringISO(new Date (S1.start)),
 				endDateTime : dateToStringISO(new Date (S1.end)),
-				copyFromTimeSlotId : 1
+				tablesCopyFromTimeSlotId : 1,
+				menuText: "",
 				}	
 			)
  			expect(res.status).toBe(409);
@@ -279,7 +286,8 @@ describe("POST /api/timeslots - overlaps", () => {
 		const res = await agent.post('/api/timeslots').send({
 			startDateTime,
 			endDateTime,
-			copyFromTimeSlotId: 1
+			tablesCopyFromTimeSlotId: 1,
+			menuText: "",
 		});
 		
 		expect(res.status).toBe(409);
@@ -296,7 +304,8 @@ describe("POST /api/timeslots - happy paths", ()=>{
 		const res = await agent.post('/api/timeslots').send({
 			startDateTime : UTCToISOString(2027, 10, 15, 12, 30),
 			endDateTime : UTCToISOString(2027, 10, 15, 13, 30),
-			tables: [{tableNumber : 5, totalSeats : 4}],	
+			tables: [{tableNumber : 5, totalSeats : 4}],
+			menuText: ""
 		})
 		const timeSlotId = await getTimeSlotId(UTCToISOString(2027, 10, 15, 12, 30))
 		expect(timeSlotId).not.toBeNull()
@@ -311,7 +320,8 @@ describe("POST /api/timeslots - happy paths", ()=>{
 		const res = await agent.post('/api/timeslots').send({
 			startDateTime : UTCToISOString(2027, 10, 15, 12, 30),
 			endDateTime : UTCToISOString(2027, 10, 15, 13, 30),
-			copyFromTimeSlotId: 1,	
+			tablesCopyFromTimeSlotId: 1,
+			menuText: "",	
 		})
 		const timeSlotId = await getTimeSlotId(UTCToISOString(2027, 10, 15, 12, 30))
 		expect(timeSlotId).not.toBeNull()

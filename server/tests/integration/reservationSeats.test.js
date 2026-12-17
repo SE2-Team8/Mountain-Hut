@@ -4,10 +4,10 @@ import request from "supertest";
 const { sendMail } = vi.hoisted(() => ({ sendMail: vi.fn() }));
 vi.mock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail }) } }));
 import app from "../../index.js";
-import db from "../../config/db.js";
 import {
 	initSchema, resetDb, loginAsRole, getTimeSlotId, getReservations, getAssignments, getFreeSeats, getTables, getSeatLedger,
 	expectSeatsConsistent, freezeTime, muteConsoleError, expectEnvelope, SLOTS,
+	closeDb,
 } from "../helpers/helpers.js";
 
 const [S1, , , S4] = SLOTS;
@@ -29,12 +29,12 @@ beforeEach(async () => {
 	muteConsoleError();
 	await resetDb();
 	sendMail.mockResolvedValue({ messageId: "test-id", accepted: [], rejected: [] });
-	freezeTime("2027-03-09T12:30:00Z");
+	freezeTime("2027-03-09T12:30:00.000Z");
 	slot1 = await getTimeSlotId(S1.startISO);
 	slot4 = await getTimeSlotId(S4.startISO);
 });
 afterEach(() => vi.useRealTimers());
-afterAll(() => db.close());
+afterAll(() => closeDb());
 
 describe("seat allocation", () => {
 	it.each([

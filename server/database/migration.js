@@ -1,4 +1,4 @@
-import db from "../config/db.js"
+import db from "./db.js"
 
 function createDBTables() {
 	const stmts = [
@@ -6,6 +6,7 @@ function createDBTables() {
 	`DROP TABLE IF EXISTS tables`,
 	`DROP TABLE IF EXISTS reservations`,
 	`DROP TABLE IF EXISTS timeSlots`,
+	`DROP TABLE IF EXISTS hikes`,
 	`DROP TABLE IF EXISTS users`,
 	`CREATE TABLE IF NOT EXISTS users (
 		userId INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -23,10 +24,22 @@ function createDBTables() {
 		passwordResetTokenHash TEXT UNIQUE,
 		passwordResetExpiresAt INTEGER
 	)`,
+	`CREATE TABLE IF NOT EXISTS hikes (
+		hikeId INTEGER PRIMARY KEY AUTOINCREMENT,
+		userId INTEGER NOT NULL,
+		destination TEXT NOT NULL,
+		route TEXT NOT NULL,
+		passagePoints TEXT NOT NULL,
+		plannedStartDateTime TEXT NOT NULL,
+		expectedReturnDateTime TEXT NOT NULL,
+		actualReturnDateTime TEXT,
+		FOREIGN KEY (userId) REFERENCES users(userId)
+	)`,
 	`CREATE TABLE IF NOT EXISTS timeSlots (
 		timeSlotId INTEGER PRIMARY KEY AUTOINCREMENT,
 		startDateTime TEXT UNIQUE NOT NULL,
-		endDateTime TEXT NOT NULL
+		endDateTime TEXT NOT NULL,
+		menu TEXT
 	)`,
 	`CREATE TABLE IF NOT EXISTS reservations (
 		reservId INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -38,7 +51,7 @@ function createDBTables() {
 		temporaryHikerPhone TEXT,
 		cancelledAt TEXT,
 		FOREIGN KEY (userId) REFERENCES users(userId),
-		FOREIGN KEY (timeSlotId) REFERENCES timeSlots(timeSlotId)
+		FOREIGN KEY (timeSlotId) REFERENCES timeSlots(timeSlotId) ON DELETE CASCADE
 	)`,
 	`CREATE TABLE IF NOT EXISTS tables (
 		tableId INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -46,7 +59,7 @@ function createDBTables() {
 		totalSeats INTEGER NOT NULL DEFAULT 0,
 		freeSeats INTEGER NOT NULL DEFAULT 0,
 		timeSlotId INTEGER NOT NULL,
-		FOREIGN KEY (timeSlotId) REFERENCES timeSlots(timeSlotId),
+		FOREIGN KEY (timeSlotId) REFERENCES timeSlots(timeSlotId) ON DELETE CASCADE,
 		UNIQUE (timeSlotId, tableNumber)
 	)`,
 	`CREATE TABLE IF NOT EXISTS tableAssignments (
@@ -55,7 +68,7 @@ function createDBTables() {
 		occupiedSeats INTEGER NOT NULL,
 		PRIMARY KEY (tableId, reservId),
 		FOREIGN KEY (tableId) REFERENCES tables(tableId),
-		FOREIGN KEY (reservId) REFERENCES reservations(reservId)
+		FOREIGN KEY (reservId) REFERENCES reservations(reservId) ON DELETE CASCADE
 	)`,
 	];
 
@@ -72,6 +85,7 @@ function deleteDBData() {
 	`DELETE FROM tables`,
 	`DELETE FROM timeSlots`,
 	`DELETE FROM reservations`,
+	`DELETE FROM hikes`,
 	`DELETE FROM users`,
 	`DELETE FROM sqlite_sequence`,
 	];

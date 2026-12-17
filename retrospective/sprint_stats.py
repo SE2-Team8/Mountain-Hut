@@ -43,7 +43,7 @@ df = pd.read_csv(file_name, encoding="utf-8-sig")
 df = df[(df["Type"] == "Task") & (df["Sprints"] == sprint_filter) & (df["State"] == "Done")]
 
 # set NaNs to 0s
-df.fillna(0, inplace=True)
+df[["Estimation", "Spent time"]] = df[["Estimation", "Spent time"]].fillna(0)
 
 # add and remove some columns
 df["Number of Assignees"] = df["Assignee"].str.count(",") + 1

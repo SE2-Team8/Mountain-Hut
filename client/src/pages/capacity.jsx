@@ -12,6 +12,9 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import useUserStore from "@/store/user";
 import { dateAndTimeStringsToDate, formatDateTime } from "@/utils/date";
+import { useSearchParams } from "react-router";
+import { getLocalDateValue } from "@/utils/date";
+import { TimeSlotMenuSelect, MenuSelectionType, menuSelectionValid } from "@/components/ui/slotMenuSelect";
 
 const STAFF_ROLES = new Set(["EMPLOYEE", "WARDEN"]);
 
@@ -43,6 +46,7 @@ function createCapacitySchema(slots) {
     date: zod.iso.date("Choose a valid date."),
     startTime: zod.iso.time("Choose a valid start time."),
     endTime: zod.iso.time("Choose a valid end time."),
+	menuSelection: zod.any()
   };
 
   const manualSchema = zod.object({
@@ -59,7 +63,7 @@ function createCapacitySchema(slots) {
   const copySchema = zod.object({
     ...baseShape,
     mode: zod.literal("copy"),
-    copyFromTimeSlotId: zod.string().min(1, "Choose an existing slot to copy its table setup."),
+    tablesCopyFromTimeSlotId: zod.string().min(1, "Choose an existing slot to copy its table setup."),
   });
 
   return zod.discriminatedUnion("mode", [manualSchema, copySchema])
@@ -75,12 +79,6 @@ function createCapacitySchema(slots) {
         context.addIssue({ code: "custom", path: ["endTime"], message: "End must be after the start." });
       }
 
-
-
-      //   if (!Number.isNaN(startTime) && slots.some((slot) => new Date(slot.startDateTime).getTime() === startTime)) {
-      //     context.addIssue({ code: "custom", path: ["startTime"], message: "A slot already starts at this time." });
-      //   }
-
       if (values.mode === "manual") {
         const usedTableNumbers = new Set();
         values.tables.forEach((table, index) => {
@@ -90,15 +88,35 @@ function createCapacitySchema(slots) {
           usedTableNumbers.add(table.tableNumber);
         });
       } else if (values.mode === "copy") {
-        const sourceExists = slots.some((slot) => String(slot.timeSlotId) === values.copyFromTimeSlotId);
+        const sourceExists = slots.some((slot) => String(slot.timeSlotId) === values.tablesCopyFromTimeSlotId);
         if (!sourceExists) {
-          context.addIssue({ code: "custom", path: ["copyFromTimeSlotId"], message: "Choose an existing slot to copy its table setup." });
+          context.addIssue({ code: "custom", path: ["tablesCopyFromTimeSlotId"], message: "Choose an existing slot to copy its table setup." });
         }
+      }
+
+      if (!menuSelectionValid(values.menuSelection)) {
+        context.addIssue({ 
+          code: "custom", 
+          path: ["menuSelection"], 
+          message: "Please provide a valid menu." 
+        });
       }
     });
 }
 
 function PageCapacity() {
+  const [searchParams] = useSearchParams();
+  const dateParam = searchParams.get("date");
+  const today = getLocalDateValue();
+
+  const isValidFutureDate =
+    typeof dateParam === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(dateParam) &&
+    !Number.isNaN(new Date(dateParam).getTime()) &&
+    dateParam >= today;
+
+  const initialDate = isValidFutureDate ? dateParam : today;
+
   const user = useUserStore((state) => state.user);
   const [slots, setSlots] = useState([]);
   const [slotsLoading, setSlotsLoading] = useState(true);
@@ -142,12 +160,17 @@ function PageCapacity() {
     mode: "onSubmit",
     reValidateMode: "onChange",
     defaultValues: {
-      date: "",
+      date: initialDate,
       startTime: "",
       endTime: "",
       mode: "manual",
-      copyFromTimeSlotId: "",
+      tablesCopyFromTimeSlotId: "",
       tables: [{ tableNumber: "1", totalSeats: "" }],
+	  menuSelection: {
+        selectionType: MenuSelectionType.None,
+        menuText: "",
+        menuCopyFromSlotId: -1,
+      },
     },
   });
 
@@ -172,13 +195,17 @@ function PageCapacity() {
   async function handleCreateSlot(values) {
     if (hasTimeSlotOverlap(values, slots)) return;
 
-    const response = await api.timeslots.create({
-      startDateTime: dateAndTimeStringsToDate(values.date, values.startTime).toISOString(),
-      endDateTime: dateAndTimeStringsToDate(values.date, values.endTime).toISOString(),
-      ...(values.mode === "copy"
-        ? { copyFromTimeSlotId: Number(values.copyFromTimeSlotId) }
-        : { tables: values.tables }),
-    });
+	let tablesAsList = values.mode === "manual";
+	let menuAsText = values.menuSelection.selectionType == MenuSelectionType.Text;
+	
+    const response = await api.timeslots.create(
+		dateAndTimeStringsToDate(values.date, values.startTime).toISOString(),
+		dateAndTimeStringsToDate(values.date, values.endTime).toISOString(),
+		tablesAsList ? values.tables : undefined,
+		tablesAsList ? undefined : Number(values.tablesCopyFromTimeSlotId),
+		menuAsText ?  values.menuSelection.menuText : undefined,
+		menuAsText ?  undefined : values.menuSelection.menuCopyFromSlotId
+	);
 
     if (response?.success) {
       toast.success("Time slot capacity saved.");
@@ -262,7 +289,7 @@ function PageCapacity() {
                     <Button type="button" variant={mode === "manual" ? "default" : "outline"} className="justify-start"
                       onClick={() => {
                         setValue("mode", "manual", { shouldDirty: true });
-                        clearErrors(["tables", "copyFromTimeSlotId"]);
+                        clearErrors(["tables", "tablesCopyFromTimeSlotId"]);
                       }}>
                       Enter tables
                     </Button>
@@ -326,7 +353,7 @@ function PageCapacity() {
                     </div>
                   ) : (
                     <Controller
-                      name="copyFromTimeSlotId"
+                      name="tablesCopyFromTimeSlotId"
                       control={control}
                       render={({ field, fieldState }) => (
                         <Field data-invalid={fieldState.invalid}>
@@ -358,6 +385,26 @@ function PageCapacity() {
                     />
                   )}
                 </div>
+					<div className="space-y-3 rounded-xl border bg-muted/30 p-4">
+					<p className="font-medium">Menu Selection</p>
+					
+					<Controller
+						name="menuSelection"
+						control={control}
+						render={({ field, fieldState }) => (
+							<>
+						<div className="space-y-2">
+							<TimeSlotMenuSelect 
+							initialMenu={field.value?.menuText || ""} 
+							onChange={field.onChange} 
+							/>
+							{fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+						</div>
+						{/* <pre className="mt-4 text-sm">{JSON.stringify(field.value, null, 2)}</pre> */}
+						</>
+						)}
+					/>
+				</div>
 
                 <Button type="submit" size="lg" className="w-full rounded-xl" disabled={formState.isSubmitting || slotsLoading}>
                   {formState.isSubmitting ? "Saving slot…" : "Save slot capacity"}

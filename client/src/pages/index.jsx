@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { ArrowRight, CalendarCheck, ClipboardList, LogIn, MapPin, Mountain, Phone, Route, Search, Users, Utensils, PhoneCall, UserRoundPlus } from "lucide-react";
+import { ArrowRight, CalendarCheck, ClipboardList, LogIn, MapPin, Mountain, Phone, Route, Search, Users, Utensils, PhoneCall, UserRoundPlus, Calendar, Footprints } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import useUserStore from "@/store/user";
@@ -41,6 +41,18 @@ const STAFF_ACTIONS = [
         icon: UserRoundPlus,
         title: "Create a new hiker",
         text: "Create an account for a hiker. They will receive an email to set their password."
+    },
+    {
+        to: "/weekly-schedule",
+        icon: Calendar,
+        title: "See weekly schedules",
+        text: "Check the weekly schedules to organize the staff's work."
+    },
+    {
+        to: "/hikes/active",
+        icon: Footprints,
+        title: "View active hikes",
+        text: "See which hikers are out on a hike right now, and spot those who are late to return."
     }
 ];
 
@@ -104,6 +116,11 @@ function PageIndex() {
                         <Button size="lg" variant="secondary" className={heroButton} asChild>
                             <Link to="/reservations/new" viewTransition><CalendarCheck />Book a table</Link>
                         </Button>
+                        {user && (
+                            <Button size="lg" variant="secondary" className={heroButton} asChild>
+                                <Link to="/hikes/new" viewTransition><Mountain />Register a hike</Link>
+                            </Button>
+                        )}
                         {!user && (
                             <Button size="lg" variant="outline" className={heroButton} asChild>
                                 <Link to="/auth/login" viewTransition><LogIn />Login</Link>
