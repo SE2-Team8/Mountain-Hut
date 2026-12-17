@@ -195,7 +195,7 @@ function PageCapacity() {
   async function handleCreateSlot(values) {
     if (hasTimeSlotOverlap(values, slots)) return;
 
-	let tablesAsList = values.mode === "copy";
+	let tablesAsList = values.mode === "manual";
 	let menuAsText = values.menuSelection.selectionType == MenuSelectionType.Text;
 	
     const response = await api.timeslots.create(
