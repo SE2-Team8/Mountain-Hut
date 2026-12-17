@@ -17,8 +17,7 @@ function PageLogin() {
       state.setUser
     )
   const formSchema = zod.object({
-    //username: zod.string().nonempty("Email is required"),
-    username: zod.email("Invalid Email"),
+    email: zod.email("Invalid Email"),
     password: zod.string().nonempty("Password is required")
   });
   const form = useForm({
@@ -26,13 +25,13 @@ function PageLogin() {
     mode: 'onChange',
     reValidateMode: 'onChange',
     defaultValues: {
-      username: '',
+      email: '',
       password: ''
     }
   });
  
   async function handleLogin(data) {
-    const response = await api.auth.login(data);
+    const response = await api.auth.login(data.email, data.password);
     if (response?.success ){
       setUser(response.data);
       const targetPage = getSafeReturnTo(searchParams.get("returnTo"));
@@ -54,7 +53,7 @@ function PageLogin() {
           <FieldGroup>
 
             <Controller
-              name='username'
+              name='email'
               control={form.control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>

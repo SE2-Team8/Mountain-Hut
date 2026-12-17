@@ -55,15 +55,14 @@ function PageSignUp() {
   });
 
   async function handleSignUp(data) {
-    const body = {
-      password: data.password,
-      fullName: data.fullName,
-      email: data.username,
-      phone: data.phone,
-      ...(data.emergencyPhone?.trim() && { emergencyContact: data.emergencyPhone.trim() }),
-      ...(data.notes?.trim() && { notes: data.notes.trim() }),
-    }
-    const response = await api.auth.signUp(body);
+    const response = await api.auth.signUp(
+		data.username,
+		data.password,
+		data.fullName,
+		data.phone,
+		data.emergencyPhone?.trim(),
+		data.notes?.trim()
+	);
     if (response?.success) {
       setIsSignedUp(true);
       setUser({

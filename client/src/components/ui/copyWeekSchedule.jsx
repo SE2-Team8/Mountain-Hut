@@ -130,7 +130,7 @@ function CopyWeekSchedule({ sourceWeekStart, onClose, onCopied }) {
         const fromDate = monthWeeks[0];
         const toDate = addDays(monthWeeks[monthWeeks.length - 1], 6);
 
-        api.timeslots.getWeeklySchedule({ fromDate: fromDate.toISOString(), toDate: toDate.toISOString() })
+        api.timeslots.getWeeklySchedule(fromDate.toISOString(), toDate.toISOString())
             .then((response) => {
                 if (!active) return;
                 if (response?.success && Array.isArray(response.data)) {
@@ -176,11 +176,11 @@ function CopyWeekSchedule({ sourceWeekStart, onClose, onCopied }) {
         event.preventDefault();
         setSubmitting(true);
 
-        const response = await api.timeslots.copySchedule({
-            fromDate: sourceWeekStart.toISOString(),
-            toDates: selectedWeeks.map((w) => w.weekStart.toISOString()),
+        const response = await api.timeslots.copySchedule(
+			sourceWeekStart.toISOString(),
+            selectedWeeks.map((w) => w.weekStart.toISOString()),
 			copyMenus,
-        });
+        );
 
         setSubmitting(false);
         setConfirmOpen(false);

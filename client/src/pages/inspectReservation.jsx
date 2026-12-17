@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { dateAndTimeStringsToDate, formatDateTime, formatLocalDateTime } from "@/utils/date";
-import { RequirementsSection, requirementItemSchema, requirementObjToItem, requirementItemToObj } from "@/components/ui/requirementsSection";
+import { RequirementsSection, requirementItemSchema, requirementObjToItem, requirementItemToObj, getDietaryReqErrors } from "@/components/ui/requirementsSection";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -105,10 +105,10 @@ function ReservationEditForm({ reservation, onCancel, onSuccess }) {
     const getAvailableTimeslots = async () => {
       if (!selectedDate) return;
       const dateStr = selectedDate;
-      const response = await api.timeslots.getAll({
-        from: dateAndTimeStringsToDate(dateStr, "00:01").toISOString(),
-        to: dateAndTimeStringsToDate(dateStr, "23:59").toISOString(),
-      });
+      const response = await api.timeslots.getAll(
+		dateAndTimeStringsToDate(dateStr, "00:01").toISOString(),
+        dateAndTimeStringsToDate(dateStr, "23:59").toISOString(),
+      );
 
       if (response?.success && Array.isArray(response.data)) {
         setAvailableTimeSlots(response.data);
@@ -120,22 +120,6 @@ function ReservationEditForm({ reservation, onCancel, onSuccess }) {
 
   function handleSelectSlot(slot, field) {
     field.onChange(Number(slot.timeSlotId));
-  }
-
-  function getPartySizeErrors(items, partySize) {
-    if (!(partySize >= 1)) return [];
-
-    const totalPeople = (allergies) => (items ?? [])
-      .filter((item) => item.allergies === allergies)
-      .reduce((sum, item) => sum + (Number.isInteger(item.people) ? item.people : 0), 0);
-
-    const allergicPeople = totalPeople(true);
-    const otherPeople = totalPeople(false);
-
-    return [
-      allergicPeople > partySize && `The number of people with allergies exceeds the party size`,
-      otherPeople > partySize && `The number of people with dietary requirements exceeds the party size`,
-    ].filter(Boolean);
   }
 
   async function handleEditSubmit(values) {
@@ -275,7 +259,7 @@ function ReservationEditForm({ reservation, onCancel, onSuccess }) {
 		{/* DIETARY REQUIREMENTS */}
 		<RequirementsSection
 			control={control}
-			errors={getPartySizeErrors(dietaryRequirements, partySize)}
+			errors={getDietaryReqErrors(dietaryRequirements, partySize)}
 			disabled={formState.isSubmitting}
 		/>
 

@@ -41,9 +41,7 @@ function PageChangePassword() {
   });
 
   async function changePassword({ oldPassword, newPassword, confirmNewPassword }) {
-	const response = await api.auth.changePassword({
-		currentPassword: oldPassword,
-		newPassword: newPassword });
+	const response = await api.auth.changePassword(oldPassword, newPassword);
     if (response?.success) {
       toast.success(response.message);
       navigate("/");

@@ -195,25 +195,17 @@ function PageCapacity() {
   async function handleCreateSlot(values) {
     if (hasTimeSlotOverlap(values, slots)) return;
 
-	const menuData = values.menuSelection;
-
-	let body = {
-      startDateTime: dateAndTimeStringsToDate(values.date, values.startTime).toISOString(),
-      endDateTime: dateAndTimeStringsToDate(values.date, values.endTime).toISOString(),
-      ...(values.mode === "copy"
-        ? { tablesCopyFromTimeSlotId: Number(values.tablesCopyFromTimeSlotId) }
-        : { tables: values.tables }),
-    };
-
-	// define menu field
-	if (menuData.selectionType == MenuSelectionType.Text)
-		body.menuText = menuData.menuText;
-	else if (menuData.selectionType == MenuSelectionType.CopyFromSlot)
-		body.menuCopyFromTimeSlotId = menuData.menuCopyFromSlotId;
-	else
-		body.menuText = "";
-
-    const response = await api.timeslots.create(body);
+	let tablesAsList = values.mode === "manual";
+	let menuAsText = values.menuSelection.selectionType == MenuSelectionType.Text;
+	
+    const response = await api.timeslots.create(
+		dateAndTimeStringsToDate(values.date, values.startTime).toISOString(),
+		dateAndTimeStringsToDate(values.date, values.endTime).toISOString(),
+		tablesAsList ? values.tables : undefined,
+		tablesAsList ? undefined : Number(values.tablesCopyFromTimeSlotId),
+		menuAsText ?  values.menuSelection.menuText : undefined,
+		menuAsText ?  undefined : values.menuSelection.menuCopyFromSlotId
+	);
 
     if (response?.success) {
       toast.success("Time slot capacity saved.");
