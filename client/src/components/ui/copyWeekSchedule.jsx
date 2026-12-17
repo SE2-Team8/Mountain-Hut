@@ -81,7 +81,7 @@ const PAST_STYLE = "opacity-45";
 
 const CONTENT_LABEL = {
     unknown: "loading",
-    empty: "no time slots",
+    empty: "no reservation",
     scheduled: "has time slots",
     reserved: "has reservations",
 };
@@ -95,7 +95,7 @@ function getWeekLabel(content, isSource, isPast) {
 }
 
 const LEGEND = [
-    { style: CONTENT_STYLE.empty, label: "No time slots" },
+    { style: CONTENT_STYLE.empty, label: "No reservations" },
     { style: CONTENT_STYLE.reserved, label: "Has reservations (cannot be replaced)" },
     { style: SELECTED_STYLE, label: "Selected" },
     { style: cn(CONTENT_STYLE.empty, SOURCE_STYLE), label: "Week being copied" },
