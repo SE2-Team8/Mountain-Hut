@@ -54,13 +54,13 @@ function PageCreateHiker() {
 	if (!STAFF_ROLES.has(user.role)) return <Navigate to="/" replace />;
 
 	async function handleCreate(data) {
-		const response = await api.users.create({
-			email: data.email.trim(),
-			fullName: data.fullName.trim(),
-			phone: data.phone,
-			...(data.notes?.trim() && { notes: data.notes.trim() }),
-			...(data.emergencyPhone?.trim() && { emergencyContact: data.emergencyPhone.trim() }),
-		});
+		const response = await api.users.create(
+			data.email.trim(),
+			data.fullName.trim(),
+			data.phone,
+			data.notes?.trim(),
+			data.emergencyPhone?.trim(),
+		);
 
 		if (response?.success) {
 			setCreatedHiker(response.data);

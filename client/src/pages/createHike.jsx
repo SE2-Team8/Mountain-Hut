@@ -58,22 +58,14 @@ const hikeSchema = zod.object({
     }
 });
 
-function toRequestBody(values) {
-    const source = values.mode === "popular"
+function getSource(values) {
+    return values.mode === "popular"
         ? POPULAR_HIKES.find((hike) => hike.id === values.popularId)
         : {
             destination: values.destination.trim(),
             route: values.route.trim(),
             passagePoints: values.passagePoints.map((point) => point.value.trim()).filter(Boolean),
         };
-
-    return {
-        destination: source.destination,
-        route: source.route,
-        passagePoints: source.passagePoints,
-        plannedStartDateTime: toLocalDate(values.departureDate, values.departureTime).toISOString(),
-        expectedReturnDateTime: toLocalDate(values.returnDate, values.returnTime).toISOString(),
-    };
 }
 
 function DateTimeFields({ control, legend, dateName, timeName, idPrefix }) {
@@ -200,7 +192,14 @@ function PageCreateHike() {
     }
 
     async function handleCreate(values) {
-        const response = await api.hikes.create(toRequestBody(values));
+        const src = getSource(values);
+        const response = await api.hikes.create(
+            src.destination,
+            src.route,
+            src.passagePoints,
+            toLocalDate(values.departureDate, values.departureTime).toISOString(),
+            toLocalDate(values.returnDate, values.returnTime).toISOString(),
+        );
 
         if (response?.success) {
             toast.success("Hike registered. Have a good hike!");

@@ -190,12 +190,12 @@ function ReservationForm({ isBookable, notBookableMessage, getBodyFields, onSucc
   }
 
   async function handleReservation(data) {
-    const response = await api.reservations.create({
-      ...getBodyFields(),
-      timeSlotId: data.timeSlotId,
-      partySize: data.partySize,
-      dietaryRequirements: data.dietaryRequirements.map((item) => requirementItemToObj(item)),
-    });
+    const response = await api.reservations.create(
+      getBodyFields().userId,
+      data.timeSlotId,
+      data.partySize,
+      data.dietaryRequirements.map((item) => requirementItemToObj(item)),
+    );
 
     if (response?.success) {
       onSuccess(response);
