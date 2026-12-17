@@ -125,13 +125,12 @@ function ReservationEditForm({ reservation, onCancel, onSuccess }) {
   async function handleEditSubmit(values) {
 	if (formState.isSubmitting) return;
 
-	const newReservation = {
-		timeSlotId: values.timeSlotId,
-		partySize: values.partySize,
-		dietaryRequirements: values.dietaryRequirements.map((req) => requirementItemToObj(req)),
-	}
-
-	const response = await api.reservations.update(reservation.reservId, newReservation);
+	const response = await api.reservations.update(
+    reservation.reservId,
+    values.timeSlotId,
+    values.partySize,
+    values.dietaryRequirements.map((req) => requirementItemToObj(req))
+  );
 	
 	if (!response.success) {
 		// TODO: handle error when update goes wrong?
