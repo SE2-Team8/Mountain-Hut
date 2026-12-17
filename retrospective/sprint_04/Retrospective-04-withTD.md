@@ -3,7 +3,9 @@ RETROSPECTIVE 04 (Team 08)
 
 - [process measures](#process-measures)
 - [quality measures](#quality-measures)
+- [software process measures](#software-process-measurement)
 - [general assessment](#assessment)
+
 
 ## PROCESS MEASURES 
 
