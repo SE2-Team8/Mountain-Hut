@@ -9,7 +9,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import { SlotMenu } from "@/components/ui/slotMenu";
 import { formatDateTime, getLocalDateValue, dateAndTimeStringsToDate } from "@/utils/date";
-import { RequirementsSection, requirementItemSchema, requirementItemToObj } from "@/components/ui/requirementsSection";
+import { RequirementsSection, requirementItemSchema, requirementItemToObj, getDietaryReqErrors } from "@/components/ui/requirementsSection";
 
 const EMPTY_SLOTS = Object.freeze([]);
 
@@ -22,21 +22,6 @@ function getDefaultFormValues() {
   };
 }
 
-function getPartySizeErrors(items, partySize) {
-  if (!(partySize >= 1)) return [];
-
-  const totalPeople = (allergies) => (items ?? [])
-    .filter((item) => item.allergies === allergies)
-    .reduce((sum, item) => sum + (Number.isInteger(item.people) ? item.people : 0), 0);
-
-  const allergicPeople = totalPeople(true);
-  const otherPeople = totalPeople(false);
-
-  return [
-    allergicPeople > partySize && `The number of people with allergies exceeds the party size`,
-    otherPeople > partySize && `The number of people with dietary requirements exceeds the party size`,
-  ].filter(Boolean);
-}
 
 // the reservation form shared by the hiker page and the "book for a hiker" page.
 // Props:
@@ -78,7 +63,7 @@ function ReservationForm({ isBookable, notBookableMessage, getBodyFields, onSucc
       }
     });
 
-    getPartySizeErrors(values.dietaryRequirements, values.partySize).forEach((message) => {
+    getDietaryReqErrors(values.dietaryRequirements, values.partySize).forEach((message) => {
       context.addIssue({
         code: "custom",
         path: ["dietaryRequirements"],
@@ -353,7 +338,7 @@ function ReservationForm({ isBookable, notBookableMessage, getBodyFields, onSucc
 
         <RequirementsSection
           control={control}
-          errors={getPartySizeErrors(dietaryRequirements, partySize)}
+          errors={getDietaryReqErrors(dietaryRequirements, partySize)}
           addDisabled={!onlyOne && !selectedSlot}
           disabled={isDisabled}
         />
