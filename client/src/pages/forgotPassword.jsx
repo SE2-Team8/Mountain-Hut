@@ -41,7 +41,7 @@ function PageForgotPassword() {
 
   async function handleSubmit(data) {
     try {
-      const response = await api.auth.forgotPassword({ email: data.email });
+      const response = await api.auth.forgotPassword(data.email);
       if (response?.success) {
         toast.success("If the email is associated with an account, you will receive an inbox to change your credentials");
       }

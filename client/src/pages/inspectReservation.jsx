@@ -105,10 +105,10 @@ function ReservationEditForm({ reservation, onCancel, onSuccess }) {
     const getAvailableTimeslots = async () => {
       if (!selectedDate) return;
       const dateStr = selectedDate;
-      const response = await api.timeslots.getAll({
-        from: dateAndTimeStringsToDate(dateStr, "00:01").toISOString(),
-        to: dateAndTimeStringsToDate(dateStr, "23:59").toISOString(),
-      });
+      const response = await api.timeslots.getAll(
+		dateAndTimeStringsToDate(dateStr, "00:01").toISOString(),
+        dateAndTimeStringsToDate(dateStr, "23:59").toISOString(),
+      );
 
       if (response?.success && Array.isArray(response.data)) {
         setAvailableTimeSlots(response.data);

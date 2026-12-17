@@ -36,8 +36,8 @@ function PageSetupPassword({mode}) {
 
   async function setPassword({ password }) {
     const response = isSetupMode? 
-	await api.auth.setupPassword({ token, password }) : 
-	await api.auth.resetPassword({ token, password });
+	await api.auth.setupPassword(token, password) : 
+	await api.auth.resetPassword(token, password);
     if (response?.success) {
       toast.success(response.message);
       navigate("/auth/login", { replace: true });

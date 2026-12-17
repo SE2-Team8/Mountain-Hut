@@ -54,10 +54,7 @@ function PageWeeklySchedule() {
 
     const fetchTimeSlots = useCallback(async (from, to, isCurrent = () => true) => {
         try {
-            const response = await api.timeslots.getAll({
-                from: from.toISOString(),
-                to: to.toISOString(),
-            });
+            const response = await api.timeslots.getAll(from.toISOString(), to.toISOString());
 
             if (!isCurrent()) return;
 
@@ -292,15 +289,13 @@ function PageWeeklySchedule() {
 											try {
 												// update the menu for this specific slot
 												let slotStartTime = new Date(selectedSlot.startDateTime).toISOString();
-												let body = {};
-												if (savedData.selectionType == MenuSelectionType.Text)
-													body.menuText = savedData.menuText;
-												else if (savedData.selectionType == MenuSelectionType.CopyFromSlot)
-													body.menuCopyFromTimeSlotId = savedData.menuCopyFromSlotId;
-												else if (savedData.selectionType == MenuSelectionType.None)
-													body.menuDeleted = true;
 												
-												const updateMenuRes = await api.timeslots.updateMenu(slotStartTime, body);
+												const updateMenuRes = await api.timeslots.updateMenu(
+													slotStartTime, 
+													savedData.selectionType,
+													savedData.menuText,
+													savedData.menuCopyFromSlotId
+												);
 												
 												if (updateMenuRes.success) {
 													// refresh selected slot from server

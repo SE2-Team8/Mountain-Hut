@@ -56,10 +56,7 @@ export function TimeSlotMenuSelect({ initialMenu, onChange }) {
 
 			setErrorLoadingSlots(false);
 			setLoadingSlots(true);
-			const response = await api.timeslots.getAll({
-				from: startOfDayUTC,
-				to: endOfDayUTC,
-			});
+			const response = await api.timeslots.getAll(startOfDayUTC, endOfDayUTC);
 
 			const sortedSlots = response.data
 				.filter(slot => slot.menu) // only slots with menus are picked

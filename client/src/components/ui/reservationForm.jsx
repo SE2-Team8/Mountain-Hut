@@ -135,10 +135,7 @@ function ReservationForm({ isBookable, notBookableMessage, getBodyFields, onSucc
     const endOfDay = new Date(startOfDay.getTime() + 24 * 60 * 60 * 1000 - 1);
 
     try {
-      const response = await api.timeslots.getAll({
-        from: startOfDay.toISOString(),
-        to: endOfDay.toISOString(),
-      });
+      const response = await api.timeslots.getAll(startOfDay.toISOString(), endOfDay.toISOString());
 
       if (!isCurrent()) return response;
 
