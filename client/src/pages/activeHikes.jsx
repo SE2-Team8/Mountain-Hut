@@ -60,7 +60,7 @@ function PageActiveHikes() {
       timer = setTimeout(loadHikes, 60000);
     }
 
-    loadHikes();
+    void loadHikes();
     return () => {
       active = false;
       clearTimeout(timer);

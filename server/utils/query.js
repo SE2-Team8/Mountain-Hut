@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import db from "../config/db.js";
+import db from "../database/db.js";
 
 // Requests share one SQLite connection. Hold its place in the queue until the
 // entire transaction finishes, while allowing that transaction's own queries through.

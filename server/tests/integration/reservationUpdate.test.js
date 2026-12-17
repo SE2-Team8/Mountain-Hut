@@ -5,13 +5,13 @@ const { sendMail } = vi.hoisted(() => ({ sendMail: vi.fn() }));
 vi.mock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail}) } }));
 
 import app from "../../index.js";
-import db from "../../config/db.js";
 import { getAvailableTables } from "../../repositories/reservationRepository.js";
 import { formatDateTime } from "../../utils/dateTimeFormatter.js";
 import {
 	initSchema, resetDb, loginAsRole, getUserId, getTimeSlotId, getReservations, getAssignments, getFreeSeats,
 	expectSeatsConsistent, freezeTime, muteConsoleError, expectEnvelope, SLOTS, HIKER_USER_1,
 	HIKER_USER_2,
+	closeDb,
 } from "../helpers/helpers.js";
 
 const [S1, S2, , S4, S5] = SLOTS;
@@ -74,7 +74,7 @@ beforeEach(async () => {
     slot5 = await getTimeSlotId(S5.startISO);
 });
 afterEach(() => vi.useRealTimers());
-afterAll(() => db.close());
+afterAll(() => closeDb());
 
 describe("GET /api/reservations/:id", () => {
     it("200 with the reservation, its time slot already resolved and its requirements", async () => {

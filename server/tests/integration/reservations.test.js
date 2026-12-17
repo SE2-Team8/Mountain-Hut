@@ -3,10 +3,10 @@ import request from "supertest";
 const { sendMail } = vi.hoisted(() => ({ sendMail: vi.fn() }));
 vi.mock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail }) } }));
 import app from "../../index.js";
-import db from "../../config/db.js";
 import {
 	initSchema, resetDb, loginAsRole, getUserId, getTimeSlotId, getReservations, getAssignments, getFreeSeats,
-	expectSeatsConsistent, freezeTime, muteConsoleError, expectEnvelope, SLOTS, EMPLOYEE_USER, WARDEN_USER, HIKER_USER_1, HIKER_USER_2
+	expectSeatsConsistent, freezeTime, muteConsoleError, expectEnvelope, SLOTS, EMPLOYEE_USER, WARDEN_USER, HIKER_USER_1, HIKER_USER_2,
+	closeDb
 } from "../helpers/helpers.js";
 
 const [S1, S2] = SLOTS;
@@ -32,7 +32,7 @@ beforeEach(async () => {
 	slot2 = await getTimeSlotId(S2.startISO);
 });
 afterEach(() => vi.useRealTimers());
-afterAll(() => db.close());
+afterAll(() => closeDb());
 
 async function expectNothingBooked() {
 	expect(await getReservations()).toEqual([]);

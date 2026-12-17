@@ -6,10 +6,10 @@ const { sendMail } = vi.hoisted(() => ({ sendMail: vi.fn() }));
 vi.mock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail }) } }));
 
 import app from "../../index.js";
-import db from "../../config/db.js";
 import { queryGet, queryRun } from "../../utils/query.js";
 import {
 	initSchema, resetDb, muteConsoleError, expectEnvelope, HIKER_USER_1,
+	closeDb,
 } from "../helpers/helpers.js";
 
 const RESET_PASSWORD = "new-secure-password";
@@ -36,7 +36,7 @@ beforeEach(async () => {
 	sendMail.mockReset();
 	sendMail.mockResolvedValue({ messageId: "test-id", accepted: [], rejected: [] });
 });
-afterAll(() => db.close());
+afterAll(() => closeDb());
 
 describe("POST /api/auth/forgot-password", () => {
 	it("sends a reset email for a registered address and stores only a hashed, expiring token", async () => {

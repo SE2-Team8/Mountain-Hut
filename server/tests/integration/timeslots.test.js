@@ -1,8 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
 import request from "supertest";
 import app from "../../index.js";
-import db from "../../config/db.js";
-import { clear_db, initSchema, resetDb, expectEnvelope, SLOTS, loginAs, loginAsRole, noTimeSlotAdded, freezeTime, UTCToISOString, getTimeSlotId, getTablesByTimeSlotId } from "../helpers/helpers.js";
+import { initSchema, resetDb, expectEnvelope, SLOTS, loginAs, loginAsRole, noTimeSlotAdded, freezeTime, UTCToISOString, getTimeSlotId, getTablesByTimeSlotId, clearDb, closeDb } from "../helpers/helpers.js";
 import { dateToStringISO } from "../../utils/dateTimeFormatter.js";
 
 const [S1, S2, S3, S4] = SLOTS;
@@ -13,7 +12,7 @@ beforeEach(async () => {
 	await resetDb();
 	freezeTime(NOW)
 });
-afterAll(() => db.close());
+afterAll(() => closeDb());
 
 const expected = (slot, timeSlotId) => ({
 	timeSlotId,
@@ -38,7 +37,7 @@ describe("GET /api/timeslots", () => {
 	});
 
 	it("200 and an empty list when there are no slots", async () => {
-		await clear_db();
+		await clearDb();
 		const res = await request(app).get("/api/timeslots");
 
 		expect(res.status).toBe(200);

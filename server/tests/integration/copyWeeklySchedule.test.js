@@ -1,9 +1,9 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import app from "../../index.js";
-import db from "../../config/db.js";
 import { queryRun } from "../../utils/query.js";
 import {
+	closeDb,
 	expectEnvelope,
 	getTimeSlotId,
 	getUserId,
@@ -26,7 +26,7 @@ beforeEach(async () => {
 	vi.setSystemTime(new Date(NOW));
 });
 afterEach(() => vi.useRealTimers());
-afterAll(() => db.close());
+afterAll(() => closeDb());
 
 async function book(agent, timeSlotId) {
 	const userId = await getUserId(HIKER_USER_1.email);

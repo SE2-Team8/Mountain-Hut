@@ -25,7 +25,7 @@ const STATUS_BADGE = {
   [HikeStatus.ONGOING]: { label: "In progress", className: "bg-emerald-200 text-emerald-950 dark:bg-emerald-800/60 dark:text-emerald-50" },
   [HikeStatus.LATE]: { label: "Late", className: "bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-100" },
   [HikeStatus.RETURNED]: { label: "Returned", className: "bg-primary/10 text-primary" },
-  [HikeStatus.CANCELLED]: { label: "Cancelled", className: "bg-muted text-muted-foreground" },
+  [HikeStatus.CANCELLED]: { label: "Cancelled", className: "bg-destructive/10 text-destructive" },
 }
 
 const ACTIONS = {
