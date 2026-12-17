@@ -136,6 +136,7 @@ Goal: Analyse our sprint process for the purpose of knowning how smoothly work m
     - median : 9.1
   Total Lead Time (median of all tasks): 9.8
   Total Lead Time (percentile of all tasks): 12.1
+  
 Lead time is calculated from the start of each sprint, and it lasts more or less the whole sprint.
 Both Lead Time and Cycle Time are not computed for uncategorized tasks.
 
